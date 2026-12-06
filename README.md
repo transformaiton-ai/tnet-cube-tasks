@@ -14,7 +14,7 @@ Paste this into Claude Code, Codex, Cursor, Gemini CLI or another coding assista
 Setup github.com/transformaiton-ai/tnet-cube-tasks
 ```
 
-Your assistant follows [AGENTS.md](AGENTS.md), downloads the app, creates a desktop shortcut and opens it. Run the same setup again to update.
+Your assistant follows [AGENTS.md](AGENTS.md), downloads the app, creates a desktop shortcut and opens it. For future releases, use **UPDATE** beside Help.
 
 **Windows** · PowerShell
 
@@ -28,7 +28,7 @@ irm https://raw.githubusercontent.com/transformaiton-ai/tnet-cube-tasks/main/ins
 curl -fsSL https://raw.githubusercontent.com/transformaiton-ai/tnet-cube-tasks/main/install.sh | bash
 ```
 
-Prefer to inspect the files first? [Download the ZIP](https://github.com/transformaiton-ai/tnet-cube-tasks/archive/refs/heads/main.zip), extract it and run the included installer. For a quick trial, open TNet-Cube-Tasks.html in your browser. The browser edition keeps its own separate plan.
+Prefer to inspect the files first? [Download the ZIP](https://github.com/transformaiton-ai/tnet-cube-tasks/archive/refs/heads/main.zip), extract it and double-click **Setup-Windows.cmd** on Windows or run **bash install.sh** on macOS and Linux. For a quick trial, open TNet-Cube-Tasks.html in your browser. The browser edition keeps its own separate plan.
 
 ## How it works
 
@@ -78,6 +78,14 @@ Click **+** between the buckets. Add a title and duration, then drag your cube i
 28. **Get a warning** — Choose an advance alert and a ten-second countdown while the app is open.
 29. **Review completed work** — Collect finished cubes in their own small bucket and restore one when needed.
 30. **Ask your assistant** — A local coding assistant can add repeats, resize tasks and arrange today through the desktop CLI.
+
+## Updates
+
+Click **UPDATE** beside Help in the full desktop window. The button turns yellow when a newer version is available. Choose **Update and restart** or **Later**. Finish any active work before restarting.
+
+The installed app checks its public GitHub version on startup and once a day while open. No task content, usage history, scan results or account credentials are sent to GitHub. It downloads app files from one commit and checks their Git blob hashes before replacing the installed copy. Local user data stays in place. The previous app files remain under `~/.transformaiton/updates` for recovery.
+
+Already using an older version without the button? Run the setup command above once. Repeat setup if the shared Electron runtime changes. Browser previews and source checkouts cannot replace local desktop files.
 
 ## Privacy
 

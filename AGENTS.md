@@ -14,3 +14,7 @@ When developing, edit app/ sources. Run node --test and node build.mjs. Do not c
 ## TNet product conventions
 
 Use the approved Transformaiton wordmark and website link in the footer alongside Help. Include expressive animated ALO poses, accessible control names, the brand cream background and indigo type. Keep task scheduling local and protect time-sensitive repeats. Today's selection is the only input to Auto arrange. Show at least three product screenshots and an animated GIF in the README. Reserve video for the website and preserve its AdvertiseRobot promotion.
+
+## Desktop updates
+
+For an installed copy with UPDATE beside Help, use that button for normal updates. Older versions or a changed Electron runtime require the standard installer. Release a stable update by increasing both tnet.json and app/package.json to the same numeric major.minor.patch version in one commit on main. Keep app/updater.cjs and the preload button in future versions. Run node --test tests/updater.test.cjs before publishing.

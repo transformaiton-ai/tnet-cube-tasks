@@ -74,3 +74,5 @@ ipcMain.on('dictate', (e) => {
     () => {},
   )
 })
+
+require('./updater.cjs').install(() => win, () => false)
