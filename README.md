@@ -1,62 +1,102 @@
 # TNet-Cube-Tasks
 
-**Make a cube. Drag it into today. Give yourself another 15 minutes when you need them.**
+**Drag a cube into Today. Let your schedule move when life does.**
 
-A free desktop task board with ALO. When a call runs long, the rest of your day follows. Protect school pickup and your work splits around it. From [Transformaiton.net](https://www.transformaiton.net/tools).
+A free desktop task board with ALO from [Transformaiton.net](https://www.transformaiton.net/tools). Choose your work in Tasks, then organize it in Plan my day.
 
-![TNet-Cube-Tasks with ALO](docs/screenshot.png)
-
-[Watch a cube move into today](docs/TNet-Cube-Tasks-demo.mp4)
+![The Tasks board with Today above the two buckets](docs/screenshot.png)
 
 ## Install
 
-Paste this into Claude Code, Codex or another coding assistant with local terminal access.
+Paste this into Claude Code, Codex, Cursor, Gemini CLI or another coding assistant with local terminal access.
 
 ```
 Setup github.com/transformaiton-ai/tnet-cube-tasks
 ```
 
-Already downloaded the ZIP? Extract it and open the folder in your assistant. Ask it to follow [AGENTS.md](AGENTS.md). You can also run the installer from that folder yourself.
+Your assistant follows [AGENTS.md](AGENTS.md), downloads the app, creates a desktop shortcut and opens it. Run the same setup again to update.
 
-- **Windows** — `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1`
-- **macOS or Linux** — `bash install.sh`
+**Windows** · PowerShell
 
-Setup downloads the shared Electron runtime on first use, verifies its checksum, creates a shortcut and opens the app. You need an internet connection for the initial download. Linux needs a graphical desktop with the usual Electron libraries.
+```powershell
+irm https://raw.githubusercontent.com/transformaiton-ai/tnet-cube-tasks/main/install.ps1 | iex
+```
 
-**Try it immediately** by opening TNet-Cube-Tasks.html in a desktop browser. This edition keeps a separate plan in that browser. Keep the file at the same path. The AI command line works with the installed desktop edition.
+**macOS and Linux** · Terminal
 
-## Your first minute
+```sh
+curl -fsSL https://raw.githubusercontent.com/transformaiton-ai/tnet-cube-tasks/main/install.sh | bash
+```
 
-1. Drag **Record a demo** from My cubes to the timeline. Watch the times on the right. A new cube joins the queue after the last flexible task, filling available time before future repeats. Click **Today →** for the same result.
-2. Drag a block up or down. Pull its lower edge to change its length. Each step is 15 minutes. Drag by the six dots over another flexible block to swap their positions. Escape cancels a drag. Undo reverses the last change.
-3. Select **+15 min** twice and watch how the remaining work moves. Dark blue means a repeat. A lock means the time is protected. Resizing or moving it changes this occurrence. Edit the cube to change its whole series.
-4. Click **Complete** to bring the next flexible task forward. Choose **Add gap** to insert a break and drag either edge to change its length. Use **Set start time** for a precise minute.
-5. Click **Clear samples** in the right column. Set working hours and a default gap at the top. Midnight as an end time means the end of today. Changes that would overflow your working hours are refused.
-6. Use **New cube** for a thumbnail, checklist, project, due date and repeat days. Dictate saves a spoken title in browsers that provide speech recognition. You can also use system dictation in the title field.
-7. Use **Tasks** to find your projects, view a list, restore completed cubes and check tomorrow. In the timeline, arrow keys move a focused block and Shift plus an arrow resizes it.
+Prefer to inspect the files first? [Download the ZIP](https://github.com/transformaiton-ai/tnet-cube-tasks/archive/refs/heads/main.zip), extract it and run the included installer. For a quick trial, open TNet-Cube-Tasks.html in your browser. The browser edition keeps its own separate plan.
 
-## An example with school pickup
+## How it works
 
-Make a time-sensitive repeat from 3 to 4 PM. Set a one-hour cube to 2:30 PM. You get 30 minutes before pickup and 30 minutes afterward. Both blocks belong to one task. Move a one-time task to tomorrow and it keeps its time when possible. A conflicting repeat takes priority.
+Click **+** between the buckets. Add a title and duration, then drag your cube into **Today**. Open **Plan my day** to choose a start time. A yellow cube is selected. The red line marks the current minute.
 
-**Auto arrange** tries to fit available cubes around scheduled work. Adjust its weighted preferences in Settings. Priority and duration categories overlap. Percentages guide selection and the actual mix depends on the cubes that fit. Alerts need the app running and device permissions. Countdown alerts apply to each segment.
+![Drag a cube into Today and extend a task around a locked appointment](docs/demo.gif)
 
-## Work with your AI assistant
+### From the bucket to the timeline
 
-Use a local assistant with Node.js 22 or later and permission to work in your home folder. It can read [the instructions](skills/tnet-cube-tasks/SKILL.md) and use the installed CLI. Try asking it to “Add a two-hour LinkedIn cube every day at 10 AM” or “My recording ran late. Give it 30 more minutes and show me where my next call lands.”
+![The selected yellow cube, ALO countdown and live timeline](docs/plan.png)
 
-The assistant interprets the request under your existing account and usage limits. The app has no AI key or built-in paid model. A chat without local tool access cannot write to the plan. For use across projects see [assistant setup](docs/assistant.md).
+1. **Choose today’s work** — Drag cubes out of the task bucket and into Today. Leave the rest for another day.
+2. **Plan from now** — The first cube starts at the current minute or when working hours begin.
+3. **Auto arrange** — Reorder the work you picked for today using priority and duration preferences.
+4. **Protect appointments** — Lock a repeat so an extended meeting can’t move school pickup.
+5. **Split around a lock** — A one-hour task at 2:30 PM pauses for a 3–4 PM appointment and resumes at 4 PM.
+6. **Move to Now** — Select a yellow cube and bring it forward. Flexible work moves out of its way.
+7. **Resize in quarter hours** — Pull a block’s lower edge to add or remove 15 minutes.
+8. **Swap two blocks** — Use the six-dot grip to trade positions with another future task.
+9. **Take a break** — Add a break after a task and drag either edge to adjust its length.
+10. **Set an exact gap** — Leave ten minutes between tasks, even on a 15-minute grid.
 
-## Privacy and removal
+### When the day changes
 
-Desktop data lives in `~/.tnet-cube-tasks/tasks.json`. Export JSON from Settings for a snapshot. Keep it private. The app has no analytics. Your assistant can see the data you let it read. Browser dictation may send speech to its provider. Use typed entry to avoid that. Use images you have rights to share.
+![A newsletter split around a locked school pickup](docs/split.png)
 
-Run `bash install.sh --uninstall` or `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall` from the extracted folder. Your desktop plan remains on disk. Browser data stays in that browser.
+11. **Choose work hours** — Set the start and end of your day. A warning tells you if the plan won’t fit.
+12. **Follow the clock** — The timeline opens near the present and marks the current minute in red.
+13. **Stay focused** — See the active task and its remaining minutes beside ALO.
+14. **Extend a task** — Click +15 min as often as needed. Later tasks follow along.
+15. **Finish early** — Complete the active cube to bring the next task forward.
+16. **Set repeat days** — Choose weekdays, a time and a duration for recurring routines.
+17. **Move work to tomorrow** — Carry a one-time cube forward and avoid tomorrow’s scheduled repeats.
+18. **Catch unfinished tasks** — Yesterday’s unfinished one-time cubes return to the bucket automatically.
+19. **Filter the bucket** — Switch between All tasks, Tomorrow and This week. Narrow the list by project.
+20. **Choose colors and sizes** — Personalize each cube in Settings or double-click it to edit.
 
-## Development
+### Make the board yours
 
-Run `node --test` from the repository root. Run `node build.mjs` after changing the UI to regenerate the portable HTML. For browser regression tests install Python Playwright and its Chromium browser, then run `python tests/browser.py`. Set CHROME to use a local Chromium executable. See [validation notes](docs/validation.md).
+21. **Zoom your cubes** — Use the magnifiers to fit more work on a small display or make titles easier to read.
+22. **Recognize a task at a glance** — Attach a picture and preview it before saving.
+23. **Capture a spoken title** — Use the microphone with Windows voice typing or a compatible browser. Review the text before saving.
+24. **Break work into steps** — Keep a checklist, due date and project inside a cube.
+25. **Clear today safely** — Return tasks to the bucket without deleting them. Repeat rules stay intact.
+26. **Undo a change** — Recover a cube after an accidental drop, completion or deletion.
+27. **Celebrate with ALO** — Watch ALO glide across the screen with fireworks and a short tune. Music can be muted.
+28. **Get a warning** — Choose an advance alert and a ten-second countdown while the app is open.
+29. **Review completed work** — Collect finished cubes in their own small bucket and restore one when needed.
+30. **Ask your assistant** — A local coding assistant can add repeats, resize tasks and arrange today through the desktop CLI.
+
+## Privacy
+
+The desktop plan stays in `~/.tnet-cube-tasks/tasks.json`. The browser version uses local storage. Export a JSON snapshot from Settings. There is no analytics service or TNet login. Optional dictation may send speech to your operating system or browser provider. Assistants can read information you give them permission to access.
+
+## Requirements
+
+- Windows, macOS or Linux with a desktop environment. The first installation downloads and verifies the shared Electron runtime.
+- Optional assistant commands require Node.js 22+ and a compatible local host. See [assistant setup](docs/assistant.md). Ask it to “Add a two-hour LinkedIn cube for 10 AM every weekday.” The assistant uses its own account and limits. No app API key is required.
+- Keep the app open for alerts. Speech recognition and system notifications depend on device permissions and platform support.
+
+## Uninstall
+
+From the extracted repository run `bash install.sh --uninstall` or `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall`. The local plan is retained.
+
+## For developers
+
+Run `node --test`, then `node build.mjs` to rebuild the browser edition. Install Python Playwright and Chromium for `python tests/browser.py`. Set CHROME to use an existing Chromium executable. Change the files under app/ and rebuild after editing.
 
 ## About
 
-Explore [more Transformaiton tools](https://www.transformaiton.net/tools) and [AdvertiseRobot](https://advertiserobot.com). Code uses the [MIT license](LICENSE). ALO and Transformaiton branding belong to Transformaiton.
+Explore [more free TNet tools](https://www.transformaiton.net/tools) or meet the marketing team at [AdvertiseRobot.com](https://advertiserobot.com). Code is [MIT licensed](LICENSE). Transformaiton retains its branding and ALO artwork. Included fonts have their own license files.

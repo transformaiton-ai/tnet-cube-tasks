@@ -21,7 +21,7 @@ else {
       minWidth: 950,
       minHeight: 680,
       autoHideMenuBar: true,
-      backgroundColor: '#070d19',
+      backgroundColor: '#fff6ea',
       icon: join(__dirname, 'build/icon.png'),
       webPreferences: {
         contextIsolation: true,
@@ -54,3 +54,23 @@ else {
     win.loadFile(join(__dirname, 'index.html'))
   })
 }
+// Windows voice typing (Win + H). Keep keyboard focus on the task title.
+ipcMain.on('dictate', (e) => {
+  if (
+    process.platform !== 'win32' ||
+    e.sender !== win?.webContents ||
+    !win.isFocused()
+  )
+    return
+  const script = `Add-Type -Name Keys -Namespace Cube -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, System.UIntPtr extra); [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();'
+ if ([Cube.Keys]::GetForegroundWindow().ToInt64() -eq ${win.getNativeWindowHandle().readUInt32LE(0)}) {
+ foreach($k in 91,72){[Cube.Keys]::keybd_event($k,0,0,[UIntPtr]::Zero)}
+ foreach($k in 72,91){[Cube.Keys]::keybd_event($k,0,2,[UIntPtr]::Zero)}
+ }`
+  require('node:child_process').execFile(
+    'powershell.exe',
+    ['-NoProfile', '-NonInteractive', '-Command', script],
+    { windowsHide: true },
+    () => {},
+  )
+})

@@ -7,9 +7,9 @@ import { execFileSync } from 'node:child_process'
 import {
   fresh,
   day,
-  append,
+  append as addRaw,
   schedule,
-  move,
+  move as moveRaw,
   finish,
   arrange,
   tomorrow,
@@ -44,12 +44,7 @@ test('Protected pickup interrupts one logical cube without losing work', () => {
     [900, 960],
     [960, 990],
   ])
-  move(s, 'pin', 915)
-  assert.deepEqual(times(s), [
-    [870, 915],
-    [915, 975],
-    [975, 990],
-  ])
+  assert.throws(() => move(s, 'pin', 915), /Locked/)
   assert.equal(schedule(s, dateKey(1)).segments[0].start, 900)
 })
 test('10 minute gaps are exact even after a 15 minute adjustment', () => {
@@ -86,7 +81,8 @@ test('Auto arrange respects capacity and preference', () => {
   s.end = 550
   s.tasks[2].priority = 2
   s.mix = [100, 0, 0, 0]
-  assert.equal(arrange(s), 1)
+  append(s, 'c')
+  assert.equal(arrange(s, 480), 1)
   assert.equal(day(s).items[0].id, 'c')
 })
 test('Swap and move preserve all work', () => {
@@ -121,9 +117,9 @@ test('Agent can preview, save and adjust a repeat through the shared store', () 
     const saved = run('add', data, '--apply')
     assert.equal(run('list').today[0].end, '12:00')
     assert.equal(
-      run('move', JSON.stringify({ id: saved.id, at: '11:00' }), '--apply')
+      run('resize', JSON.stringify({ id: saved.id, duration: 90 }), '--apply')
         .today[0].end,
-      '13:00',
+      '11:30',
     )
   } finally {
     rmSync(home, { recursive: true, force: true })
@@ -149,4 +145,32 @@ test('Completing a fixed appointment early resumes only the surviving portion', 
   append(s, 'a', 870)
   finish(s, 'pin', 930)
   assert.deepEqual(times(s), [[930, 960]])
+})
+
+function append(s, id, at) {
+  return addRaw(s, id, at, 480)
+}
+function move(s, id, at, swap) {
+  return moveRaw(s, id, at, swap, 480)
+}
+
+test('At 5 PM only Today is arranged, and past drops fail', () => {
+  const s = make()
+  append(s, 'a')
+  arrange(s, 1020)
+  assert.deepEqual(times(s), [[1020, 1080]])
+  assert.equal(pool(s).length, 2)
+  assert.throws(() => moveRaw(s, 'a', 480, null, 1020))
+  const clean = make()
+  addRaw(clean, 'b', undefined, 1020)
+  assert.deepEqual(times(clean), [[1020, 1080]])
+})
+test('An unfinished cube from yesterday returns to the bucket', () => {
+  const s = make()
+  s.days[dateKey(-1)] = {
+    items: [{ id: 'a', duration: 60 }],
+    done: [],
+    skip: [],
+  }
+  assert.equal(pool(s).length, 3)
 })

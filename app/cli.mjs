@@ -84,6 +84,7 @@ if (cmd === 'list') {
   } else if (cmd === 'resize') {
     const item = d.items.find((x) => x.id === t.id)
     if (!item) throw Error('Schedule this cube first')
+    if (item.fixed) throw Error('Edit the locked repeat in the app.')
     item.duration = q.duration
   } else if (cmd !== 'thumbnail')
     throw Error(

@@ -22,38 +22,30 @@ with sync_playwright() as w:
   if cancel:p.keyboard.press('Escape')
   p.mouse.up();p.wait_for_timeout(320)
  def state():return p.evaluate("JSON.parse(localStorage.getItem('tnet-cube-tasks.1'))")
- assert loc('.cube').count()==6 and loc('.block').count()==4
- assert loc('footer a').last.get_attribute('href')=='https://www.transformaiton.net/tools'
- drag('.cube',500,100,True)
- assert loc('.cube').count()==6
- drag('.cube',500,100)
- assert loc('.cube').count()==5 and loc('.block').count()==5
- print('Drag and cancel passed')
- drag('.block.selected',-500,0)
- assert loc('.cube').count()==6
- click('[data-act=now]')
- p.wait_for_timeout(500)
+ assert loc('.todayBox .cube').count()==4
+ def drop(cancel=False):
+  x,y=pos('.bucket .cube:has-text("Record a demo")');u,v=pos('.target');drag('.bucket .cube:has-text("Record a demo")',u-x,v-y,cancel)
+ drop(True);assert loc('.todayBox .cube').count()==4
+ drop();assert loc('.todayBox .cube').count()==5
+ click('#plan');assert loc('.library .cube').count()==5
+ assert loc('#lane').evaluate('e=>e.scrollTop')>170
+ drag('.locked',0,30);assert loc('.locked').get_attribute('data-start')=='675'
+ assert loc('.block').first.locator('[data-act=done]').count()==1
  drag('.block .resize',0,30)
- assert loc('.block').first.get_attribute('data-start')=='540'
  assert loc('.block').nth(1).get_attribute('data-start')=='615'
- assert loc('.block').count()==5
- assert loc('.block').nth(3).get_attribute('data-start')=='675'
- print('Return, resize, protected split passed')
- click('.focus [data-act=more]');click('.focus [data-act=more]')
- assert loc('.block').nth(1).get_attribute('data-start')=='645'
- click('.focus [data-act=done]')
+ assert loc('.locked').get_attribute('data-start')=='675'
+ assert loc('.block').first.locator('[data-act=done]').count()==1
+ click('.focus [data-act=more]');click('.focus [data-act=done]')
+ assert loc('.party').count()==1
  assert loc('.block').first.get_attribute('data-start')=='581'
- print('Repeated extension and early completion passed')
- click('#undo');click('#tasks');click('[data-act=view]');assert loc('.list').count()>0
- click('#plan');click('#add');loc('[name=title]').fill('Publish demo');click('form .primary')
- assert loc('.cube').count()==7
- p.reload();p.wait_for_timeout(200)
- assert 'Publish demo' in loc('.library').inner_text()
- click('[data-act=clear]');assert loc('.cube').count()==1
- click('.cube [data-act=add]');assert loc('.block').count()==1
- click('[data-act=gap]');assert loc('.break').count()==1
- drag('.break .resize:not(.upper)',0,30);assert '30m' in loc('.break').inner_text()
- click('[data-act=remove]');click('.block');click('[data-act=tomorrow]');assert loc('.block').count()==0
- click('#tasks');assert 'Publish demo' in loc('.board').inner_text()
+ click('#tasks');click('[data-act=empty]');assert loc('.todayBox .cube').count()==0
+ drop();click('#plan');assert loc('.block').first.get_attribute('data-start')=='581'
+ click('[data-act=auto]');assert loc('.block').count()==1
+ click('#tasks');click('.bigplus');loc('[name=title]').fill('Review brand')
+ loc('#file').set_input_files('app/brand.png');loc('#preview').wait_for(state='visible')
+ loc('[name^=size]').select_option('1.2');click('form .primary')
+ click('[data-act=zoomin]');assert '110%' in loc('.zoom').inner_text()
+ loc('.bucket .cube').first.dblclick();assert loc('dialog').is_visible()
+ click('[data-act=close]');p.reload();assert 'Review brand' in loc('.bucket').first.inner_text()
  assert not errors,errors
- print('Edit, persistence, board, break, tomorrow passed')
+ print('Browser checks passed')

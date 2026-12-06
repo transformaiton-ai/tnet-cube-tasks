@@ -123,11 +123,16 @@ export function validateState(s) {
       throw Error('Outside working hours. Make room or extend the day.')
   }
 }
-export function append(s, id, at) {
+export function append(s, id, at, now = minute()) {
+  if (at != null && at < now) throw Error('Choose a time from now onward.')
+  at = Math.max(s.start, at ?? now)
+  if (at >= s.end)
+    throw Error('Working hours are over. Extend the day to add more work.')
   const d = day(s),
     t = s.tasks.find((x) => x.id === id)
   if (!pool(s).includes(t)) throw Error('Cube already scheduled.')
   const x = { id, duration: t.duration, at }
+
   const insert = d.items.findIndex(
     (y, i) =>
       y.repeat &&
@@ -145,15 +150,24 @@ export function append(s, id, at) {
 
   d.items.splice(insert < 0 ? d.items.length : insert, 0, x)
 }
-export function move(s, id, at, swap) {
+export function move(s, id, at, swap, now = minute()) {
   const a = day(s).items,
     i = a.findIndex((x) => x.id === id),
     x = a[i]
   if (!x) throw Error('Choose a scheduled cube.')
+  if (x.fixed)
+    throw Error('Locked. Edit the repeat time or turn off Time sensitive.')
+  if (at < now) throw Error('Choose a time from now onward.')
   if (at < s.start || at >= s.end) throw Error('Drop inside working hours.')
   const j = a.findIndex((y) => y.id === swap)
   if (j >= 0 && j !== i && !x.fixed && !a[j].fixed) {
     const y = a[j]
+    if (
+      schedule(s).segments.some(
+        (z) => [id, swap].includes(z.id) && z.start < now,
+      )
+    )
+      throw Error('Swap future cubes only.')
     ;[x.at, y.at] = [y.at, x.at]
     ;[a[i], a[j]] = [y, x]
     return
@@ -190,10 +204,7 @@ export function startNow(s, id, now = minute()) {
     p.some((y) => y.id !== id && y.fixed && now >= y.start && now < y.end)
   )
     throw Error('Now is outside working hours or protected.')
-  if (x.fixed) {
-    x.at = now
-    return
-  }
+  if (x.fixed) throw Error('Edit the locked repeat to change its time.')
   // Put the chosen task ahead of unfinished work, keeping completed history intact.
   const before = d.items.filter(
     (y) =>
@@ -253,7 +264,32 @@ export function tomorrow(s, id) {
   validateState(s)
   return schedule(s, k).segments.find((y) => y.id === id).start
 }
-export function arrange(s) {
+export function arrange(s, now = minute()) {
+  const d = day(s),
+    current = schedule(s).segments
+  if (now >= s.end)
+    throw Error('Working hours are over. Extend the day to continue.')
+  const candidates = d.items.filter(
+    (x) =>
+      !x.repeat &&
+      !x.kind &&
+      !current.some((z) => z.id === x.id && z.start < now && z.end > now),
+  )
+  const left = candidates.map((x) => ({
+    ...s.tasks.find((t) => t.id === x.id),
+    duration: x.duration,
+  }))
+  d.items = d.items.filter((x) => !candidates.includes(x))
+  for (const x of d.items)
+    if (
+      !x.fixed &&
+      x.repeat &&
+      current.filter((z) => z.id === x.id).at(-1)?.end <= now
+    )
+      x.at = now
+  const original = new Map(candidates.map((x) => [x.id, x]))
+  const returned = []
+
   const tests = [
     (t) => t.priority === 2,
     (t) => t.priority === 0,
@@ -262,19 +298,28 @@ export function arrange(s) {
   ]
   const debt = [0, 0, 0, 0]
   let count = 0
-  const left = pool(s)
+
   while (left.length) {
     debt.forEach((_, i) => (debt[i] += s.mix[i]))
     const order = [0, 1, 2, 3].sort((a, b) => debt[b] - debt[a])
     const group = order.find((i) => s.mix[i] && left.some(tests[i]))
     const [t] = left.splice(group == null ? 0 : left.findIndex(tests[group]), 1)
     const copy = structuredClone(s)
-    append(copy, t.id)
-    if (schedule(copy).overflow.length) continue
+    append(copy, t.id, undefined, now)
+    Object.assign(
+      day(copy).items.find((x) => x.id === t.id),
+      { duration: original.get(t.id).duration },
+    )
+    if (schedule(copy).overflow.length) {
+      returned.push(t.id)
+      continue
+    }
     if (group != null) debt[group] -= 100
     s.days = copy.days
     count++
   }
+  if (returned.length)
+    throw Error('Not enough time left. Return some cubes or extend your day.')
   return count
 }
 export function demo() {

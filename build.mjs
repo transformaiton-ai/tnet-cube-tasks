@@ -7,7 +7,6 @@ const js = ['scheduler.mjs', 'model.mjs', 'ui.mjs']
       .replace(/^export /gm, ''),
   )
   .join('\n')
-const image = read(new URL('app/alo.jpg', import.meta.url)).toString('base64')
 const html = src('index.html')
   .replace(/<meta http-equiv=.*>/, '')
   .replace(
@@ -16,9 +15,14 @@ const html = src('index.html')
   )
   .replace(
     /<script.*<\/script>/,
-    () =>
-      '<script type="module">' +
-      js.replace('alo.jpg', 'data:image/jpeg;base64,' + image) +
-      '</script>',
+    () => '<script type="module">' + js + '</script>',
   )
-writeFileSync(new URL('TNet-Cube-Tasks.html', import.meta.url), html)
+const bundled = html.replace(
+  /(?:mascot-[\w-]+\.png|brand\.png|[\w-]+\.woff2)/g,
+  (f) =>
+    'data:' +
+    (f.endsWith('png') ? 'image/png' : 'font/woff2') +
+    ';base64,' +
+    read(new URL('app/' + f, import.meta.url)).toString('base64'),
+)
+writeFileSync(new URL('TNet-Cube-Tasks.html', import.meta.url), bundled)

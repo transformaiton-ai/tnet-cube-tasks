@@ -27,6 +27,9 @@ const esc = (v) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
 const paths = {
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+  mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M8 22h8',
+  bucket: 'M3 7h18l-3 14H6z M6 8a6 6 0 0 1 12 0 M7 12q5 6 10 0',
   cube: 'M12 2 22 7.5v10L12 23 2 17.5v-10z M2 7.5 12 13l10-5.5 M12 13v10 M7 5l10 5.5',
   calendar: 'M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M7 14h2 M13 14h3 M7 17h2',
   settings:
@@ -84,11 +87,12 @@ const read = () =>
     : JSON.parse(localStorage.getItem(key) || 'null')
 let s = read() || demo(),
   selected,
-  board = false,
+  board = true,
   list = false,
   sort = 'priority',
   project = '',
-  zoom = 1,
+  zoom = Number(localStorage.getItem('cubeZoom')) || 1,
+  filter = 'all',
   history = [],
   drag,
   toastTimer,
@@ -132,6 +136,65 @@ function commit(fn, msg, undo = false) {
     return false
   }
 }
+const paint = (t) =>
+  t.color ||
+  (t.days
+    ? '#28539a'
+    : ['#91e4ce', '#8fe3f2', '#ff997b'][t.priority] || '#ffe3d6')
+function appearance(t) {
+  const hex = paint(t),
+    rgb = hex
+      .slice(1)
+      .match(/../g)
+      .map((v) => parseInt(v, 16))
+  return (
+    '--paint:' +
+    hex +
+    ';--ink:' +
+    (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 < 142
+      ? 'white'
+      : '#1e1b3a') +
+    ';--scale:' +
+    (t.size || 1) +
+    ';'
+  )
+}
+function customize(t) {
+  return (
+    '<div class="row customize"><label class="ell">' +
+    esc(t.title || 'Cube color') +
+    '<input type="color" name="color' +
+    t.id +
+    '" value="' +
+    paint(t) +
+    '"></label><label>Size<select name="size' +
+    t.id +
+    '">' +
+    [0.8, 1, 1.2]
+      .map(
+        (v, i) =>
+          '<option value="' +
+          v +
+          '" ' +
+          ((t.size || 1) === v ? 'selected' : '') +
+          '>' +
+          ['Small', 'Medium', 'Large'][i] +
+          '</option>',
+      )
+      .join('') +
+    '</select></label></div>'
+  )
+}
+function zoomBar() {
+  return (
+    '<div class="row zoom">' +
+    btn('zoomout', icon('search') + '−') +
+    Math.round(zoom * 100) +
+    '%' +
+    btn('zoomin', icon('search') + '+') +
+    '</div>'
+  )
+}
 function cube(t, mode = 'add') {
   const x = day(s).items.find((x) => x.id === t.id),
     m = x?.duration || t.duration
@@ -139,8 +202,11 @@ function cube(t, mode = 'add') {
     '<div tabindex="0" role="group" class="cube p' +
     t.priority +
     (t.days ? ' repeat' : '') +
-    '" style="--h:' +
-    Math.round((112 + Math.min(m, 180) * 0.32) * (board ? zoom : 1)) +
+    (selected === t.id ? ' selected' : '') +
+    '" style="' +
+    appearance(t) +
+    '--h:' +
+    Math.round((112 + Math.min(m, 180) * 0.32) * (t.size || 1)) +
     'px" data-cube="' +
     t.id +
     '" title="' +
@@ -174,7 +240,10 @@ function cube(t, mode = 'add') {
       '',
       t.id,
     ) +
-    (mode !== 'restore' && mode !== 'edit' ? btn('done', '✓', '', t.id) : '') +
+    ((mode !== 'restore' && x) || mode === 'add'
+      ? btn('done', '✓', '', t.id)
+      : '') +
+    btn('delete', '×', '', t.id) +
     '</div></div>'
   )
 }
@@ -211,7 +280,10 @@ function timeline(n = s, preview) {
       (x.id === selected ? ' selected' : '') +
       (x.id === preview ? ' preview' : '') +
       (x.start <= minute() && minute() < x.end ? ' live' : '') +
-      '" style="top:' +
+      (x.fixed ? ' locked' : '') +
+      '" style="' +
+      appearance(t) +
+      'top:' +
       ((x.start - n.start) * 2 + 1) +
       'px;height:' +
       Math.max(2, x.duration * 2 - 2) +
@@ -243,7 +315,10 @@ function timeline(n = s, preview) {
       fmt(x.end) +
       '</small></div>' +
       (x.kind === 'break' ? '<div class="resize upper"></div>' : '') +
-      (parts.at(-1) === x
+      (x.kind !== 'break'
+        ? btn('done', '✓', 'tiny', x.id) + btn('delete', '×', 'tiny', x.id)
+        : '') +
+      (!x.fixed && parts.at(-1) === x
         ? '<div title="Drag to resize" class="resize"></div>'
         : '') +
       '</div>'
@@ -306,9 +381,11 @@ function details(n = s, id = selected) {
     '</b>' +
     btn('more', '＋', 'tiny', id) +
     '</div></div><hr>' +
-    btn('time', icon('clock') + 'Set start time', '', id) +
+    (x.fixed
+      ? '<p class=muted>Locked · Edit the repeat to change its time.</p>'
+      : btn('time', icon('clock') + 'Set start time', '', id)) +
     (!x.kind
-      ? btn('start', '▷ Start now', 'on', id) +
+      ? '' +
         btn('gap', '＋ Add gap', '', id) +
         (!x.repeat ? btn('tomorrow', 'Move to tomorrow', '', id) : '') +
         btn('done', '✓ Complete', 'good', id)
@@ -322,6 +399,9 @@ function details(n = s, id = selected) {
   )
 }
 function render() {
+  document.body.classList.toggle('tasksView', board)
+  main.style.setProperty('--zoom', zoom)
+
   const scroll = $('#lane')?.scrollTop,
     lib = $('.library .scroll')?.scrollTop,
     side = $('aside')?.scrollTop,
@@ -331,32 +411,54 @@ function render() {
   $('#undo').disabled = !history.length
   const d = day(s),
     p = segs(),
-    free = pool(s),
+    free = d.items.filter((x) => !x.kind).map((x) => get(s, x.id)),
     a = active(),
     total = p
       .filter((x) => x.kind !== 'break')
       .reduce((v, x) => v + x.duration, 0)
   if (board) {
-    const groups = [
-      [
-        'Today',
-        d.items.filter((x) => !x.kind).map((x) => get(s, x.id)),
-        'remove',
-      ],
-      ['All tasks', free, 'add'],
-      ['Repeating', s.tasks.filter((t) => t.days), 'edit'],
-      [
-        'Tomorrow',
-        s.tasks.filter(
-          (t) =>
-            !t.days && s.days[dateKey(1)]?.items.some((x) => x.id === t.id),
-        ),
-        'edit',
-      ],
-      ['Completed', s.tasks.filter((t) => t.done), 'restore'],
-    ]
+    const later = s.days[dateKey(1)]?.items || []
+    const upcoming = (t) => later.some((x) => x.id === t.id)
+    const all = s.tasks.filter(
+      (t) =>
+        !t.done &&
+        !d.items.some((x) => x.id === t.id) &&
+        !d.done.includes(t.id),
+    )
+    const weekEnd = dateKey(6 - new Date().getDay())
+    const visible = all
+      .filter((t) => !project || (t.project || 'Personal') === project)
+      .filter((t) => {
+        if (filter === 'all') return true
+        if (filter === 'tomorrow')
+          return (
+            upcoming(t) ||
+            t.due === dateKey(1) ||
+            t.days?.includes((new Date().getDay() + 1) % 7)
+          )
+        return (
+          (upcoming(t) && dateKey(1) <= weekEnd) ||
+          (t.due >= dateKey() && t.due <= weekEnd) ||
+          t.days?.some((i) => i >= new Date().getDay())
+        )
+      })
+      .sort((a, b) =>
+        typeof a[sort] === 'number'
+          ? b[sort] - a[sort]
+          : (a[sort] || '~').localeCompare(b[sort] || '~'),
+      )
+    const done = s.tasks.filter((t) => t.done || d.done.includes(t.id))
+    const today = d.items.filter((x) => !x.kind)
+    const grid = (html) =>
+      '<div class="grid ' + (list ? 'list' : '') + '">' + html + '</div>'
     main.innerHTML =
-      '<div class="between top"><h1>Tasks</h1><div class="row wrap"><select id="project" style="width:145px"><option value="">All projects</option>' +
+      '<div class="between top"><h1>Tasks <small>' +
+      new Date().toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+      }) +
+      '</small></h1><div class="row wrap"><select id="project"><option value="">All projects</option>' +
       [...new Set(s.tasks.map((t) => t.project || 'Personal'))]
         .map(
           (v) =>
@@ -367,52 +469,64 @@ function render() {
             '</option>',
         )
         .join('') +
-      '</select><select id="sort" style="width:130px">' +
+      '</select><select id="sort">' +
       ['priority', 'duration', 'title', 'due']
         .map(
           (v) =>
-            '<option ' +
-            (sort === v ? 'selected' : '') +
-            ' value="' +
+            '<option value="' +
             v +
-            '">By ' +
+            '" ' +
+            (sort === v ? 'selected' : '') +
+            '>By ' +
             v +
             '</option>',
         )
         .join('') +
       '</select>' +
       btn('view', list ? 'Cubes' : 'List') +
-      btn('zoomout', '−') +
-      btn('zoomin', '＋') +
-      '</div></div><section class="panel board">' +
-      groups
-        .map(
-          ([name, items, mode], i) =>
-            '<section data-zone="' +
-            mode +
-            '"><h2>' +
-            name +
-            ' <small>' +
-            items.length +
-            '</small></h2><div class="grid ' +
-            (list ? 'list' : '') +
-            '">' +
-            items
-              .filter((t) => !project || (t.project || 'Personal') === project)
-              .sort((a, b) =>
-                i === 0
-                  ? 0
-                  : typeof a[sort] === 'number'
-                    ? b[sort] - a[sort]
-                    : (a[sort] || '~').localeCompare(b[sort] || '~'),
-              )
-              .map((t) => cube(t, mode))
-              .join('') +
-            '</div></section>',
+      zoomBar() +
+      '</div></div><div class="board"><section class="todayBox" data-zone="remove"><div class="between"><h2>' +
+      icon('calendar') +
+      'Today <span class=count>' +
+      today.length +
+      '</span></h2><div class=row>' +
+      btn('empty', 'Clear all', 'flat') +
+      btn('go', 'Plan my day →', 'primary') +
+      '</div></div>' +
+      grid(
+        today
+          .map((x) => cube(get(s, x.id), x.repeat ? 'edit' : 'remove'))
+          .join('') + '<div class="target">↓ &nbsp; Drop a cube here</div>',
+      ) +
+      '</section><div class="divider">' +
+      btn('new', '＋', 'bigplus') +
+      '</div><div class="buckets"><section class="bucket" data-zone="add"><div class="between"><h2>' +
+      icon('bucket') +
+      'My cubes <span class=count>' +
+      visible.length +
+      '</span></h2><div class=row>' +
+      ['all', 'tomorrow', 'week']
+        .map((v, i) =>
+          btn(
+            'filter',
+            ['All tasks', 'Tomorrow', 'This week'][i],
+            filter === v ? 'on' : 'flat',
+            v,
+          ),
         )
         .join('') +
-      '</section>'
+      '</div></div>' +
+      grid(
+        visible.map((t) => cube(t, 'add')).join('') ||
+          '<p class="muted">No cubes here yet.</p>',
+      ) +
+      '</section><section class="bucket completed" data-zone="restore"><h2>✓ Completed <span class=count>' +
+      done.length +
+      '</span></h2>' +
+      grid(done.map((t) => cube(t, 'restore')).join('')) +
+      '<div class="buddy"><span class="aloWrap"><img class="alo" alt="ALO"></span><b id="quip"></b></div></section></div></div>'
     $('.board').scrollTop = bs || 0
+    animateAlo()
     return
   }
   const title = a ? get(s, a.id).title : 'Ready to focus'
@@ -429,7 +543,7 @@ function render() {
     formatMinute(s.end % 1440) +
     '"></label><label class="row">Gap<input id="gap" style="width:64px" type="number" min="0" max="240" value="' +
     s.gap +
-    '"> min</label></div><button id="clock" class="flat" data-act="now"></button></div><div class="cols"><div class="stack"><section class="panel focus"><div class="row"><div class="orbit"><img src="alo.jpg" alt="ALO"></div><div><div class="label accent">' +
+    '"> min</label></div><button id="clock" class="flat" data-act="now"></button></div><div class="cols"><div class="stack"><section class="panel focus"><div class="row"><div class="orbit"><span class="aloWrap"><img class="alo" alt="ALO"></span></div><div><div class="label accent">' +
     (a ? 'Time left' : 'With ALO') +
     '</div><div id="timer">00:00</div><b class="ell">' +
     esc(title) +
@@ -437,21 +551,21 @@ function render() {
     (a
       ? btn('more', '＋15 min', 'on', a.id) +
         btn('done', '✓ Complete', 'good', a.id)
-      : btn('now', 'Jump to now', 'on') + btn('new', '＋ Cube')) +
+      : btn('choose', 'Choose cubes', 'on')) +
     '</div></section><section class="panel library"><div class="between"><h2>' +
     icon('cube') +
-    'My cubes <span class="count">' +
+    'Today’s cubes <span class="count">' +
     free.length +
     '</span></h2>' +
-    btn('new', '＋', 'primary') +
-    '</div><p class="muted">Drag a cube onto today or click Today →</p><div class="scroll"><div class="grid">' +
-    free.map((t) => cube(t)).join('') +
+    zoomBar() +
+    '</div><p class="muted">Select a cube or drag it to a time.</p><div class="scroll"><div class="grid">' +
+    free.map((t) => cube(t, t.days ? 'edit' : 'remove')).join('') +
     '</div>' +
-    (!free.length ? btn('new', '＋ Create a cube', 'wide') : '') +
+    (!free.length ? btn('choose', 'Choose from Tasks', 'wide') : '') +
     '</div></section></div><section class="panel agenda"><div class="between bar"><h2>' +
     icon('calendar') +
     'Day timeline</h2><div class="row">' +
-    btn('now', 'Now', 'flat') +
+    btn('start', 'Move to Now', 'primary', selected || '') +
     btn('auto', icon('magic') + 'Auto arrange', 'on') +
     '</div></div><div id="lane"><div id="track" style="height:' +
     (s.end - s.start) * 2 +
@@ -474,9 +588,8 @@ function render() {
         '</div>'
       : '') +
     '</aside></div>'
-  $('#lane').scrollTop =
-    scroll ??
-    Math.max(0, ((a?.start ?? p[0]?.start ?? s.start) - s.start) * 2 - 50)
+  animateAlo()
+  $('#lane').scrollTop = scroll ?? Math.max(0, (minute() - s.start) * 2)
   $('.library .scroll').scrollTop = lib || 0
   $('aside').scrollTop = side || 0
   tick()
@@ -523,7 +636,7 @@ function editor(id) {
     '<label>Task<div class="row"><input autofocus required name="title" maxlength="160" placeholder="What needs doing?" value="' +
       esc(t.title) +
       '">' +
-      btn('voice', 'Dictate') +
+      btn('voice', icon('mic')) +
       '</div></label><div class="row"><label>Minutes<input name="duration" type="number" min="1" max="1440" required value="' +
       t.duration +
       '"></label><label>Priority<select name="priority">' +
@@ -545,9 +658,13 @@ function editor(id) {
       esc(t.due) +
       '"></label></div><label>Checklist · one line per step<textarea name="notes" rows="2">' +
       esc(t.notes) +
-      '</textarea></label><label>Thumbnail<input type="file" accept="image/png,image/jpeg,image/webp" id="file"></label><label class="row"><input type="checkbox" name="repeat" ' +
+      '</textarea></label>' +
+      customize(t) +
+      '<label>Thumbnail<img id="preview" ' +
+      (image ? 'src="' + esc(image) + '"' : 'hidden') +
+      '><input type="file" accept="image/png,image/jpeg,image/webp" id="file"></label><label class="row"><input type="checkbox" name="repeat" ' +
       (t.days ? 'checked' : '') +
-      '>Repeat on selected days</label><div id="rule" ' +
+      '><b class="repeatTitle">REPEAT</b></label><div id="rule" ' +
       (t.days ? '' : 'hidden') +
       '><div class="days">' +
       ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -575,6 +692,8 @@ function editor(id) {
             duration = Number(f.get('duration'))
           const update = {
             ...t,
+            color: f.get('color' + t.id),
+            size: +f.get('size' + t.id),
             title,
             duration,
             priority: +f.get('priority'),
@@ -626,6 +745,8 @@ function editor(id) {
         112,
       )
       image = c.toDataURL('image/jpeg', 0.82)
+      $('#preview').src = image
+      $('#preview').hidden = false
     } catch {
       $('#error').textContent = 'Choose a readable image.'
     } finally {
@@ -649,7 +770,11 @@ function suggest(v) {
 function settings() {
   form(
     'Settings',
-    '<p class="muted">Auto arrange uses these weights to choose the next available cube. Short tasks take up to 30 minutes. Long tasks take at least an hour.</p><div class="stats">' +
+    '<details><summary>Cube colors and sizes</summary>' +
+      s.tasks.map(customize).join('') +
+      '</details><label class=row><input type=checkbox name=music ' +
+      (s.music !== false ? 'checked' : '') +
+      '>Celebration music</label><p class="muted">Auto arrange uses these weights to choose the next available cube. Short tasks take up to 30 minutes. Long tasks take at least an hour.</p><div class="stats">' +
       ['High priority', 'Low priority', 'Short', 'Long']
         .map(
           (v, i) =>
@@ -675,7 +800,16 @@ function settings() {
           Notification.requestPermission()
       }
       return commit((n) => {
-        Object.assign(n, { mix, alerts: f.has('alerts'), warn: +f.get('warn') })
+        for (const t of n.tasks) {
+          t.color = f.get('color' + t.id)
+          t.size = +f.get('size' + t.id)
+        }
+        Object.assign(n, {
+          music: f.has('music'),
+          mix,
+          alerts: f.has('alerts'),
+          warn: +f.get('warn'),
+        })
       }, 'Settings saved')
     },
     btn('backup', 'Export JSON'),
@@ -706,11 +840,13 @@ function tick() {
     shownDay = dateKey()
     lastSec = m
     render()
+    if (!board) $('#lane').scrollTop = Math.max(0, (m - s.start) * 2)
     return
   }
   lastSec = m
   if (!board) {
-    $('#clock').innerHTML = icon('clock') + fmt(m)
+    if ($('#clock').textContent !== fmt(m))
+      $('#clock').innerHTML = icon('clock') + fmt(m)
     const line = $('#now')
     line.hidden = m < s.start || m >= s.end
     line.style.top = (m - s.start + sec / 60) * 2 + 'px'
@@ -750,6 +886,27 @@ function jump(id) {
     el.scrollIntoView({ block: 'center', behavior: 'smooth' })
   else if (!id) toast('Current time is outside working hours.')
 }
+function choose(n, id) {
+  const t = get(n, id),
+    d = day(n)
+  if (t.days) {
+    d.skip = d.skip.filter((v) => v !== id)
+    if (t.fixed && !t.days.includes(new Date().getDay()))
+      throw Error('Edit the locked repeat to add today.')
+    if (!day(n).items.some((x) => x.id === id))
+      d.items.push({
+        id,
+        duration: t.duration,
+        repeat: true,
+        at: Math.max(minute(), t.at),
+        fixed: t.fixed,
+      })
+    return
+  }
+  const tom = n.days[dateKey(1)]
+  if (tom) tom.items = tom.items.filter((x) => x.id !== id)
+  append(n, id)
+}
 function action(a, id) {
   const apply = (fn, msg) =>
     commit((n) => {
@@ -760,7 +917,28 @@ function action(a, id) {
         d.items.find((x) => x.id === id),
       )
     }, msg)
+  const item = day(s).items.find((x) => x.id === id)
+  if (item?.fixed && ['more', 'less', 'start', 'time', 'remove'].includes(a))
+    return toast('Locked. Edit the repeat time or uncheck Time sensitive.')
   switch (a) {
+    case 'filter':
+      filter = id
+      render()
+      return
+    case 'choose':
+      board = true
+      render()
+      return
+    case 'go':
+      board = false
+      render()
+      return
+    case 'empty':
+      return apply((n, d) => {
+        d.skip.push(...d.items.filter((x) => x.repeat).map((x) => x.id))
+        d.items = []
+      }, 'Today cleared. Repeat rules are saved.')
+
     case 'close':
       return modal.close()
     case 'new':
@@ -768,6 +946,12 @@ function action(a, id) {
     case 'edit':
       return editor(id)
     case 'voice': {
+      $('[name=title]').focus()
+      if (window.desktop?.dictate && window.desktop.windows) {
+        window.desktop.dictate()
+        $('#error').textContent = 'Speak into Windows voice typing, then save.'
+        return
+      }
       const R = window.SpeechRecognition || window.webkitSpeechRecognition
       if (!R) {
         $('#error').textContent = 'Use your keyboard’s dictation feature here.'
@@ -778,16 +962,16 @@ function action(a, id) {
       r.onresult = (e) => {
         if (modal.open && $('form') === target && $('[name=title]')) {
           $('[name=title]').value = e.results[0][0].transcript
-          $('form').requestSubmit()
+          $('#error').textContent = 'Review the title, then save.'
         }
       }
       r.onerror = () => {
         if (modal.open && $('form') === target)
           $('#error').textContent =
-            'Dictation failed. Check microphone access or type a title.'
+            'Speech unavailable. Press Win + H on Windows or use system Dictation on Mac.'
       }
       r.start()
-      $('#error').textContent = 'Listening… Speak a title to save.'
+      $('#error').textContent = 'Listening… Speak your task title.'
       return
     }
     case 'backup': {
@@ -816,10 +1000,10 @@ function action(a, id) {
     case 'now':
       return jump()
     case 'auto':
-      return apply((n) => arrange(n) + ' cubes added to today')
+      return apply((n) => arrange(n) + ' cubes arranged from now')
     case 'add':
       selected = id
-      if (apply((n) => append(n, id), 'Added to today') && !board) jump(id)
+      if (apply((n) => choose(n, id), 'Added to today') && !board) jump(id)
       return
     case 'remove':
       return apply((n, d, x) => {
@@ -833,7 +1017,9 @@ function action(a, id) {
           d.done = d.done.filter((v) => v !== id)
       })
     case 'done':
-      return apply((n) => finish(n, id), 'Completed · Undo to restore')
+      if (apply((n) => finish(n, id), 'Completed · Undo to restore'))
+        celebrate()
+      return
     case 'more':
     case 'less':
       return apply((n, d, x) => {
@@ -848,7 +1034,10 @@ function action(a, id) {
         (f) => apply((n) => move(n, id, toMinute(f.get('at')))),
       )
     case 'start':
-      return apply((n) => startNow(n, id), 'Started now')
+      if (!item) return toast('Select a cube first.')
+      if (apply((n) => startNow(n, id), 'Started now'))
+        $('#lane').scrollTop = Math.max(0, (minute() - s.start) * 2)
+      return
     case 'gap':
       return apply((n, d, x) => {
         const y = { id: uid(), kind: 'break', duration: 15 }
@@ -869,11 +1058,13 @@ function action(a, id) {
       break
     case 'zoomin':
     case 'zoomout':
-      zoom = Math.min(1.7, Math.max(0.9, zoom + (a === 'zoomin' ? 0.1 : -0.1)))
+      zoom = Math.min(1.7, Math.max(0.65, zoom + (a === 'zoomin' ? 0.1 : -0.1)))
+      localStorage.setItem('cubeZoom', zoom)
       break
   }
   render()
 }
+let lastTap, tapTime
 let suppress = 0
 function preview(e) {
   if (!drag) return
@@ -897,8 +1088,9 @@ function preview(e) {
     zone = over?.closest('[data-zone]')?.dataset.zone
   let fn
   if (board) {
-    if (zone === 'remove' && pool(s).some((t) => t.id === g.id))
-      fn = (n) => append(n, g.id)
+    document.querySelectorAll('.aim').forEach((x) => x.classList.remove('aim'))
+    if (zone === 'remove' && !g.item && !get(s, g.id).done)
+      fn = (n) => choose(n, g.id)
     if (zone === 'add' && day(s).items.some((x) => x.id === g.id && !x.repeat))
       fn = (n) => {
         day(n).items = day(n).items.filter((x) => x.id !== g.id)
@@ -910,14 +1102,18 @@ function preview(e) {
       !s.days[dateKey(1)]?.items.some((x) => x.id === g.id)
     )
       fn = (n) => finish(n, g.id)
+    g.complete = zone === 'restore' && !!fn
     if (fn) {
+      over.closest('[data-zone]').classList.add('aim')
       g.fn = fn
       ghost.textContent =
-        zone === 'remove'
+        esc(get(s, g.id).title) +
+        ' · ' +
+        (zone === 'remove'
           ? 'Add to today'
           : zone === 'add'
             ? 'Return to cubes'
-            : 'Complete'
+            : 'Complete')
     }
     return
   }
@@ -941,7 +1137,24 @@ function preview(e) {
     return
   }
   const delta = Math.round((dy + lane.scrollTop - g.scroll) / 30) * 15
-  if (g.cube) fn = (n) => append(n, g.id)
+  if (g.item?.fixed) {
+    ghost.textContent = 'Locked · Edit the repeat to change time'
+    return
+  }
+  if (g.cube)
+    fn = (n) =>
+      move(
+        n,
+        g.id,
+        Math.max(
+          minute(),
+          s.start +
+            Math.round(
+              (e.clientY - $('#track').getBoundingClientRect().top) / 30,
+            ) *
+              15,
+        ),
+      )
   else if (g.resize)
     fn = (n) => {
       const x = day(n).items.find((y) => y.id === g.id)
@@ -956,7 +1169,11 @@ function preview(e) {
       : null
     fn = (n) => move(n, g.id, at, target?.id)
   }
-  const token = [g.cube ? 0 : delta, g.cube, g.swap].join(',')
+  const token = [
+    g.cube ? e.clientY + lane.scrollTop : delta,
+    g.cube,
+    g.swap,
+  ].join(',')
   if (previous && g.token === token && g.caption) {
     ghost.textContent = g.caption
     g.fn = previous
@@ -1045,8 +1262,17 @@ function endDrag(cancel) {
   suppress = Date.now() + 150
   if (!g.moving) {
     suppress = 0
-    if (g.cube) editor(g.id)
-    else {
+    if (lastTap === g.id && Date.now() - tapTime < 450) {
+      lastTap = null
+      editor(g.id)
+      return
+    }
+    lastTap = g.id
+    tapTime = Date.now()
+    if (g.cube) {
+      selected = g.id
+      render()
+    } else {
       selected = g.id
       render()
       if (innerWidth < 701) $('#details').scrollIntoView({ behavior: 'smooth' })
@@ -1056,7 +1282,10 @@ function endDrag(cancel) {
   if (g.fn) {
     selected = g.id
     if (commit(g.fn)) {
-      if (g.cube && !board) jump(g.id)
+      if (g.complete) celebrate()
+      return
+    } else {
+      render()
       return
     }
   }
@@ -1093,6 +1322,7 @@ document.onkeydown = (e) => {
     selected = id
     commit((n) => {
       const x = day(n).items.find((x) => x.id === id)
+      if (x.fixed) throw Error('Locked. Edit the repeat time first.')
       if (e.shiftKey) x.duration = Math.max(15, x.duration + delta)
       else move(n, id, segs().find((x) => x.id === id).start + delta)
     })
@@ -1131,7 +1361,11 @@ $('#tasks').onclick = () => {
   board = true
   render()
 }
-$('#add').onclick = () => editor()
+$('#add').onclick = () => {
+  board = true
+  render()
+  editor()
+}
 $('#settings').onclick = settings
 $('#undo').onclick = () => {
   if (
@@ -1153,6 +1387,151 @@ document.addEventListener('pointerdown', () => {
     audio.resume()
   }
 })
+const poses = [
+  'mascot-01-hello.png',
+  'mascot-08-thinking.png',
+  'mascot-17-sleeping.png',
+  'mascot-19-jetpack-flying.png',
+  'mascot-03-celebrate.png',
+]
+function animateAlo() {
+  const a = active(),
+    i =
+      a && a.end - minute() <= 5
+        ? 3
+        : !a
+          ? 2
+          : Math.floor(Date.now() / 8000) % 2
+  const img = $('.alo')
+  if (!img) return
+  const line = [
+    'You’ve got this!',
+    'One cube at a time.',
+    'Wake me for the next one.',
+    'Final stretch!',
+  ][i]
+  img.src = poses[i]
+  img.title = line
+  img.className = 'alo pose' + i
+  if ($('#quip')) $('#quip').textContent = line
+}
+setInterval(animateAlo, 8000)
+function celebrate() {
+  const el = document.createElement('div')
+  el.className = 'party'
+  el.innerHTML =
+    '<img src="' + poses[4] + '" alt="ALO celebrates"><b>Cube complete!</b>'
+  document.body.append(el)
+  for (let i = 0; i < 100; i++) {
+    const f = document.createElement('i'),
+      angle = i * 2.4,
+      r = 40 + Math.random() * 160
+    f.style.cssText =
+      'position:absolute;left:' +
+      [20, 50, 80][i % 3] +
+      '%;top:' +
+      (i % 3 === 1 ? 23 : 42) +
+      '%;width:7px;height:12px;background:' +
+      ['#ff5a36', '#ffd23f', '#12d6f5', '#7b3fe4'][i % 4]
+    el.append(f)
+    f.animate(
+      [
+        { transform: 'scale(0)' },
+        {
+          transform:
+            'translate(' +
+            r * Math.cos(angle) +
+            'px,' +
+            r * Math.sin(angle) +
+            'px) rotate(300deg)',
+        },
+        {
+          transform:
+            'translate(' +
+            1.3 * r * Math.cos(angle) +
+            'px,' +
+            (220 + r * Math.sin(angle)) +
+            'px) rotate(650deg)',
+          opacity: 0,
+        },
+      ],
+      { duration: 1450, delay: (i % 3) * 280, fill: 'both' },
+    )
+  }
+  setTimeout(() => el.remove(), 2550)
+  if (s.music !== false)
+    try {
+      audio ??= new AudioContext()
+      audio.resume()
+      ;[523, 659, 784, 1047, 784, 1175, 1047].forEach((hz, i) => {
+        const o = audio.createOscillator(),
+          g = audio.createGain(),
+          t = audio.currentTime + i * 0.135
+        o.frequency.value = hz
+        o.connect(g).connect(audio.destination)
+        g.gain.setValueAtTime(0.075, t)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42)
+        o.start(t)
+        o.stop(t + 0.45)
+      })
+    } catch {}
+}
+const hints = {
+  empty:
+    'Return all cubes to Tasks and skip today’s repeats. Future repeats stay saved.',
+  start: 'Start the selected cube now and shift flexible work around it.',
+  voice: 'Dictate a task title with your microphone',
+  new: 'Create a new task cube',
+  zoomout: 'Make cubes smaller',
+  zoomin: 'Make cubes larger',
+  add: 'Add this cube to today from the current time',
+  remove: 'Remove from today',
+  done: 'Complete this task and celebrate',
+  delete: 'Delete this task and its entire schedule',
+  auto: 'Arrange only today’s selected work from now onward',
+  more: 'Add 15 minutes',
+  less: 'Shorten by 15 minutes',
+  gap: 'Insert a 15-minute break after this cube',
+  restore: 'Return this cube to the bucket',
+  close: 'Close without saving',
+  now: 'Scroll to the current time',
+  tasks: 'Choose today’s cubes',
+  plan: 'Organize today’s cubes on the timeline',
+  filter: 'Filter the task bucket',
+  view: 'Switch between cubes and a list',
+}
+function tips() {
+  document.querySelectorAll('button:not([title])').forEach((b) => {
+    b.title = hints[b.dataset.act || b.id] || b.textContent.trim()
+    if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.title)
+  })
+  for (const el of document.querySelectorAll('input,select,textarea')) {
+    const l = el.closest('label')
+    const msg =
+      {
+        fixed:
+          'Locked at this time. Other tasks split around it. Edit its time here to move it.',
+        repeat: 'Repeat on the weekdays you select, at your chosen time.',
+        gap: 'Minutes between flexible tasks',
+        from: 'Start of working hours',
+        to: 'End of working hours',
+        days: 'Include this weekday',
+        at: 'Preferred start time',
+        project: 'Choose a project',
+        sort: 'Sort the bucket',
+      }[el.name || el.id] || l?.innerText.trim()
+    if (msg) {
+      el.title = msg
+      if (l) l.title = msg
+    }
+  }
+}
+new MutationObserver(tips).observe(document.body, {
+  childList: true,
+  subtree: true,
+})
+tips()
+
 if (!read()) commit(() => {})
 history = []
 render()
