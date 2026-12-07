@@ -51,6 +51,23 @@ else {
         e.returnValue = false
       }
     })
+    // Use the monitor's work area while keeping the standard window controls.
+    win.maximize()
+    ipcMain.on('cube:width', (e, wide) => {
+      if (e.sender !== win.webContents || typeof wide !== 'boolean') return
+      if (wide) win.maximize()
+      else {
+        win.unmaximize()
+        const { width, height } = require('electron').screen.getDisplayMatching(
+          win.getBounds(),
+        ).workAreaSize
+        win.setSize(
+          Math.min(1450, Math.floor(width * 0.88)),
+          Math.min(940, Math.floor(height * 0.9)),
+        )
+        win.center()
+      }
+    })
     win.loadFile(join(__dirname, 'index.html'))
   })
 }
@@ -75,4 +92,7 @@ ipcMain.on('dictate', (e) => {
   )
 })
 
-require('./updater.cjs').install(() => win, () => false)
+require('./updater.cjs').install(
+  () => win,
+  () => false,
+)

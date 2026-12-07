@@ -1654,11 +1654,211 @@ input[type='color'] {
     font-size: 10px;
   }
 }
+
+/* The native window opens maximized. Narrow also works in the portable page. */
+main {
+  max-width: none;
+}
+.narrow main {
+  max-width: min(1450px, 92vw);
+}
+#widthMode {
+  box-shadow: none;
+}
+.fontTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-left: 1px solid #1e1b3a35;
+  padding-left: 10px;
+}
+.fontTools button {
+  font-size: 13px;
+  min-height: 32px;
+}
+.library > .between {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.library .zoom {
+  flex-wrap: wrap;
+}
+.cube b,
+.board .cube b {
+  font-size: var(--cube-font, 15px);
+  -webkit-line-clamp: unset;
+  min-height: 0;
+  flex: 1;
+  line-height: 1.2;
+}
+.cube .between,
+.cube small {
+  flex-shrink: 0;
+}
+.cube small {
+  font-size: clamp(10px, calc(var(--cube-font) - 4px), 15px);
+}
+.cube .between {
+  font-size: clamp(10px, calc(var(--cube-font) - 3px), 15px);
+}
+.cube .between .row {
+  gap: 4px;
+}
+.board .completed .cube b {
+  font-size: clamp(10px, calc(var(--cube-font) - 3px), 18px);
+}
+.cube.carried {
+  position: fixed;
+  z-index: 14;
+  pointer-events: none;
+  transform: rotate(-3deg) scale(1.035);
+  box-shadow: 9px 16px 24px #17143a40;
+}
+.cube.carried * {
+  pointer-events: none;
+}
+.lifting {
+  opacity: 0.28;
+}
+#ghost {
+  z-index: 16;
+}
+body:has(.carried) {
+  cursor: grabbing;
+}
+dialog.editor {
+  width: min(820px, 94vw);
+  padding: 24px 28px;
+}
+.editor form,
+.editor label,
+.editor .row > * {
+  min-width: 0;
+}
+.editor textarea {
+  resize: none;
+  overflow: hidden;
+  line-height: 1.4;
+  field-sizing: content;
+  min-height: 40px;
+}
+.editor textarea[name='title'] {
+  font-size: 18px;
+  font-weight: 650;
+  min-height: 56px;
+}
+.editor .fields {
+  align-items: start;
+}
+.projectPicker {
+  display: grid;
+  gap: 7px;
+  flex: 1;
+  font-weight: 600;
+  min-width: 0;
+}
+#projects {
+  background: #fffdfa;
+  border: 1px solid #1e1b3a;
+  border-radius: 9px;
+  padding: 9px 12px;
+}
+#projects summary {
+  font:
+    600 14px DM,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+#projectChoices {
+  max-height: 200px;
+  overflow: auto;
+  margin: 9px 0;
+}
+#projectChoices .row {
+  gap: 4px;
+  margin-bottom: 4px;
+}
+#projectChoices button:first-child {
+  flex: 1;
+  justify-content: start;
+  overflow-wrap: anywhere;
+}
+#projectChoices button,
+.step button {
+  padding: 6px 9px;
+  box-shadow: none;
+}
+#projectChoices button:last-child:not(:only-child),
+.step button {
+  color: #a22c19;
+}
+#deleteProject p {
+  overflow-wrap: anywhere;
+}
+.choices,
+#steps {
+  display: grid;
+  gap: 7px;
+}
+.step input,
+.step button {
+  flex: none;
+}
+.step input:checked + textarea,
+#details label:has(input:checked) {
+  text-decoration: line-through;
+  color: #686571;
+}
+#details h3,
+#details label {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#details label.row {
+  align-items: start;
+  margin-bottom: 8px;
+}
+#details input[type='checkbox'] {
+  flex: none;
+}
+.sizing {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.sizing input {
+  padding: 7px 3px;
+}
+.sizing label {
+  min-width: 0;
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .editor .fields {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .editor .fields > * {
+    width: 100%;
+  }
+  dialog.editor {
+    padding: 16px;
+  }
+  .narrow main {
+    max-width: 100%;
+  }
+  #widthMode {
+    display: none;
+  }
+  .sizing {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
 </style></head>
 <body>
 <header><strong><span id="logo"></span>TNet-Cube-Tasks <small>with ALO</small></strong>
 <nav><button id="tasks">Tasks</button><button id="plan" class="on">Plan my day</button></nav>
-<div class="row"><button id="undo" title="Undo last change" aria-label="Undo"></button><button id="settings" title="Settings" aria-label="Settings"></button><button class="primary" id="add" title="Create a cube" aria-label="Create a cube">＋</button></div></header>
+<div class="row"><button id="widthMode" title="Switch between wide and narrow layouts">Narrow</button><button id="undo" title="Undo last change" aria-label="Undo"></button><button id="settings" title="Settings" aria-label="Settings"></button><button class="primary" id="add" title="Create a cube" aria-label="Create a cube">＋</button></div></header>
 <main id="main"></main>
 <footer><a href="https://www.transformaiton.net" target="_blank" rel="noopener"><img src="data:image/png;base64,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" width="128" alt="Transformaiton"> transformaiton.net</a><span id="saved">Saved on this device</span><a href="https://www.transformaiton.net/tools" target="_blank" rel="noopener">ⓘ &nbsp; HELP</a></footer>
 <dialog id="modal"></dialog><div role="status" id="toast" hidden></div><div id="ghost" hidden></div>
@@ -2158,7 +2358,12 @@ function finish(s, id, now = minute()) {
   d.items = d.items.filter((x) => x.id !== id)
   if (!t) return
   d.done.push(id)
-  if (!t.days) t.done = dateKey()
+  if (!t.days) {
+    t.done = dateKey()
+    for (const [k, planned] of Object.entries(s.days))
+      if (k > dateKey())
+        planned.items = planned.items.filter((x) => x.id !== id)
+  }
   if (live && next) {
     const n = d.items.find((x) => x.id === next.id)
     n.at = now
@@ -2292,6 +2497,67 @@ function demo() {
   return s
 }
 
+const durationPresets = [15, 30, 60, 120, 240]
+const defaultWidths = [144, 158, 178, 204, 232]
+function cubeWidth(minutes, widths = defaultWidths) {
+  const i = durationPresets.findIndex((m) => minutes <= m)
+  if (i === 0) return widths[0]
+  if (i < 0) return widths.at(-1) + Math.round(16 * Math.log2(minutes / 240))
+  const ratio =
+    (minutes - durationPresets[i - 1]) /
+    (durationPresets[i] - durationPresets[i - 1])
+  return Math.round(widths[i - 1] + ratio * (widths[i] - widths[i - 1]))
+}
+function projectNames(state) {
+  return [
+    ...new Set([
+      'Personal',
+      ...(state.projects || []),
+      ...state.tasks.map((t) => t.project || 'Personal'),
+    ]),
+  ]
+}
+function deleteProject(state, name, removeTasks) {
+  if (!name || name === 'Personal')
+    throw Error('Personal is the default project.')
+  const ids = new Set(
+    state.tasks.filter((t) => t.project === name).map((t) => t.id),
+  )
+  state.projects = projectNames(state).filter((p) => p !== name)
+  if (!removeTasks) {
+    for (const t of state.tasks) if (ids.has(t.id)) t.project = 'Personal'
+    return
+  }
+  state.tasks = state.tasks.filter((t) => !ids.has(t.id))
+  for (const d of Object.values(state.days)) {
+    d.items = d.items.filter((x) => !ids.has(x.id))
+    d.done = d.done.filter((id) => !ids.has(id))
+    d.skip = d.skip.filter((id) => !ids.has(id))
+  }
+}
+const stepsOf = (t) =>
+  (t.notes || '')
+    .split('\n')
+    .map((v) => v.trim())
+    .filter(Boolean)
+const checksOf = (t) =>
+  t.days && t.checkedDay !== dateKey() ? [] : t.checked || []
+function saveSteps(state, t, rows) {
+  const steps = rows.filter((r) => r.text.trim())
+  t.notes = steps.map((r) => r.text.trim()).join('\n')
+  t.checked = steps.flatMap((r, i) => (r.checked ? [i] : []))
+  t.checkedDay = dateKey()
+  if (
+    !steps.length ||
+    t.checked.length !== steps.length ||
+    t.done ||
+    day(state).done.includes(t.id)
+  )
+    return false
+  finish(state, t.id)
+  return true
+}
+
 
 
 const $ = (q) => document.querySelector(q),
@@ -2369,6 +2635,7 @@ let s = read() || demo(),
   list = false,
   sort = 'priority',
   project = '',
+  fontSize = Number(localStorage.getItem('cubeFont')) || 15,
   zoom = Number(localStorage.getItem('cubeZoom')) || 1,
   filter = 'all',
   history = [],
@@ -2392,6 +2659,11 @@ function commit(fn, msg, undo = false) {
   const n = structuredClone(s)
   try {
     const result = fn(n)
+    // Older versions saved independent appearance overrides on each task.
+    for (const task of n.tasks) {
+      delete task.color
+      delete task.size
+    }
     validateState(n)
     if (!window.desktop && (read()?.revision ?? 0) !== s.revision)
       throw Error('Plan changed in another window. Retry your edit.')
@@ -2430,9 +2702,8 @@ function appearance(t, minutes = t.duration) {
       return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
     })
   const ink = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? '#181629' : '#ffffff'
-  // A single duration curve in both views, independent of the available row width.
-  const growth = Math.round(40 * Math.log2(1 + (minutes || 0) / 60))
-  return `--paint:${hex};--ink:${ink};--w:${134 + growth}px;--h:${116 + growth}px;`
+  const width = cubeWidth(minutes || 15, s.cubeWidths)
+  return `--paint:${hex};--ink:${ink};--w:${width}px;--h:${width - 18}px;`
 }
 const repeatMark =
   '<span class="repeatMark" role="img" aria-label="Repeats" title="Repeats on selected days">' +
@@ -2445,6 +2716,13 @@ function zoomBar() {
     Math.round(zoom * 100) +
     '%' +
     btn('zoomin', icon('search') + '+') +
+    '<span class="fontTools">' +
+    btn('fontdown', 'A−') +
+    '<output>' +
+    fontSize +
+    '</output>' +
+    btn('fontup', 'A+') +
+    '</span>' +
     '</div>'
   )
 }
@@ -2580,9 +2858,7 @@ function timeline(n = s, preview) {
   return html + '<div id="now" hidden><span></span></div>'
 }
 function checklist(t) {
-  return (t.notes || '')
-    .split('\n')
-    .filter(Boolean)
+  return stepsOf(t)
     .map(
       (v, i) =>
         '<label class="row"><input type="checkbox" data-check="' +
@@ -2590,7 +2866,7 @@ function checklist(t) {
         '" value="' +
         i +
         '" ' +
-        (t.checked?.includes(i) ? 'checked' : '') +
+        (checksOf(t).includes(i) ? 'checked' : '') +
         '>' +
         esc(v) +
         '</label>',
@@ -2655,6 +2931,7 @@ function details(n = s, id = selected) {
 function render() {
   document.body.classList.toggle('tasksView', board)
   main.style.setProperty('--zoom', zoom)
+  document.body.style.setProperty('--cube-font', fontSize + 'px')
 
   const scroll = $('#lane')?.scrollTop,
     lib = $('.library .scroll')?.scrollTop,
@@ -2713,7 +2990,7 @@ function render() {
         day: 'numeric',
       }) +
       '</small></h1><div class="row wrap"><select id="project"><option value="">All projects</option>' +
-      [...new Set(s.tasks.map((t) => t.project || 'Personal'))]
+      projectNames(s)
         .map(
           (v) =>
             '<option ' +
@@ -2849,6 +3126,10 @@ function render() {
   tick()
 }
 function form(title, html, save, extra = '') {
+  modal.classList.toggle(
+    'editor',
+    title === 'New cube' || title === 'Edit cube',
+  )
   modal.innerHTML =
     '<form><div class="between"><h2>' +
     title +
@@ -2877,6 +3158,189 @@ function removeTask(n, id) {
     d.skip = d.skip.filter((x) => x !== id)
   }
 }
+const durationLabels = ['15 min', '30 min', '1 hr', '2 hrs', '4 hrs']
+function durationOptions(current) {
+  const options = durationPresets.map((v, i) => [v, durationLabels[i]])
+  // Keep exact durations of older tasks when editing unrelated fields.
+  if (!durationPresets.includes(current))
+    options.unshift([current, dur(current) + ' (current)'])
+  return options
+    .map(
+      ([v, label]) =>
+        `<option value="${v}" ${current === v ? 'selected' : ''}>${label}</option>`,
+    )
+    .join('')
+}
+function grow(input) {
+  input.style.height = 'auto'
+  input.style.height = input.scrollHeight + 4 + 'px'
+}
+window.addEventListener('resize', () => {
+  if (modal.open) modal.querySelectorAll('textarea').forEach(grow)
+})
+function readSteps() {
+  return Array.from(document.querySelectorAll('#steps .step'), (row) => ({
+    text: row.querySelector('textarea').value.trim(),
+    checked: row.querySelector('input').checked,
+  }))
+}
+function addStep(text = '', checked = false, after = null) {
+  const row = document.createElement('div')
+  row.className = 'row step'
+  row.innerHTML =
+    '<input type="checkbox" aria-label="Complete step"><textarea rows="1" aria-label="Checklist step" placeholder="Type a step"></textarea><button type="button" aria-label="Remove step" title="Remove step">×</button>'
+  if (after) after.after(row)
+  else $('#steps').append(row)
+  const box = row.querySelector('input'),
+    field = row.querySelector('textarea')
+  field.value = text
+  box.checked = checked
+  box.disabled = !text.trim()
+  grow(field)
+  field.oninput = () => {
+    const parts = field.value.split(/\r?\n/)
+    field.value = parts.shift()
+    grow(field)
+    box.disabled = !field.value.trim()
+    if (box.disabled) box.checked = false
+    let last = row
+    for (const part of parts) last = addStep(part, false, last)
+    if (last !== row) last.querySelector('textarea').focus()
+  }
+  field.onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault()
+      const rest = field.value.slice(field.selectionEnd)
+      field.value = field.value.slice(0, field.selectionStart)
+      field.oninput()
+      addStep(rest, false, row).querySelector('textarea').focus()
+    }
+  }
+  box.onchange = () => {
+    const steps = readSteps().filter((x) => x.text)
+    if (
+      steps.length &&
+      steps.every((x) => x.checked) &&
+      !$('form .primary').disabled
+    )
+      $('form').requestSubmit()
+  }
+  row.querySelector('button').onclick = () => {
+    row.remove()
+    if (!$('#steps').children.length) addStep()
+  }
+  return row
+}
+function bindEditor(task) {
+  const title = $('[name=title]')
+  title.oninput = () => grow(title)
+  grow(title)
+  const steps = stepsOf(task)
+  steps.forEach((line, i) => addStep(line, checksOf(task).includes(i)))
+  if (!steps.length) addStep()
+  $('#addStep').onclick = () => addStep().querySelector('textarea').focus()
+  const picker = $('#projects'),
+    value = $('[name=project]'),
+    input = $('#newProject')
+  function chooseName(name) {
+    value.value = name
+    picker.querySelector('summary').textContent = name
+    picker.open = false
+  }
+  function refresh() {
+    const list = $('#projectChoices')
+    list.replaceChildren()
+    for (const name of projectNames(s)) {
+      const row = document.createElement('div')
+      row.className = 'row'
+      const option = document.createElement('button')
+      option.type = 'button'
+      option.textContent = name
+      option.onclick = () => chooseName(name)
+      row.append(option)
+      if (name !== 'Personal') {
+        const del = document.createElement('button')
+        del.type = 'button'
+        del.textContent = '×'
+        del.title = 'Delete project ' + name
+        del.setAttribute('aria-label', del.title)
+        del.onclick = () => confirmProject(name)
+        row.append(del)
+      }
+      list.append(row)
+    }
+  }
+  function confirmProject(name) {
+    const tasks = s.tasks.filter((t) => t.project === name)
+    const dialog = document.createElement('dialog')
+    dialog.id = 'deleteProject'
+    dialog.innerHTML =
+      '<h2>Delete project?</h2><p></p><div class="choices"><button type="button" id="keepTasks" class="on">Move tasks to Personal</button><button type="button" class="danger" id="deleteTasks">Delete project and tasks</button><button type="button" id="cancelProject">Cancel</button></div>'
+    dialog.querySelector('p').textContent =
+      `“${name}” has ${tasks.length} task(s), including any completed and repeating cubes. Delete all its tasks too?`
+    document.body.append(dialog)
+    dialog.onclose = () => dialog.remove()
+    dialog.querySelector('#cancelProject').onclick = () => dialog.close()
+    for (const remove of [false, true]) {
+      const b = dialog.querySelector(remove ? '#deleteTasks' : '#keepTasks')
+      if (!tasks.length) {
+        if (remove) b.hidden = true
+        else b.textContent = 'Delete empty project'
+      }
+      b.onclick = () => {
+        dialog.close()
+        if (
+          !commit(
+            (n) => deleteProject(n, name, remove),
+            'Project removed · Undo to restore',
+          )
+        )
+          return
+        if (project === name) {
+          project = ''
+          render()
+        }
+        if (remove && tasks.some((t) => t.id === task.id)) {
+          modal.close()
+          return
+        }
+        if (value.value === name) chooseName('Personal')
+        refresh()
+      }
+    }
+    dialog.showModal()
+    dialog.querySelector('#cancelProject').focus()
+  }
+  $('#createProject').onclick = () => {
+    const name = input.value.trim()
+    if (!name) {
+      input.focus()
+      return
+    }
+    const match = projectNames(s).find(
+      (p) => p.toLowerCase() === name.toLowerCase(),
+    )
+    if (
+      !match &&
+      !commit((n) => {
+        n.projects = [...projectNames(n), name]
+      })
+    )
+      return
+    chooseName(match || name)
+    input.value = ''
+    refresh()
+  }
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      $('#createProject').click()
+    }
+  }
+  chooseName(value.value)
+  refresh()
+}
+
 function editor(id) {
   const t = s.tasks.find((t) => t.id === id) || {
     id: uid(),
@@ -2887,13 +3351,13 @@ function editor(id) {
   let image = t.image
   form(
     id ? 'Edit cube' : 'New cube',
-    '<label>Task<div class="row"><input autofocus required name="title" maxlength="160" placeholder="What needs doing?" value="' +
+    '<label>Task<div class="row"><textarea autofocus required name="title" rows="2" placeholder="What needs doing?">' +
       esc(t.title) +
-      '">' +
+      '</textarea>' +
       btn('voice', icon('mic')) +
-      '</div></label><div class="row"><label>Minutes<input name="duration" type="number" min="1" max="1440" required value="' +
-      t.duration +
-      '"></label><label>Priority<select name="priority">' +
+      '</div></label><div class="row"><label>Duration<select name="duration">' +
+      durationOptions(t.duration) +
+      '</select></label><label>Priority<select name="priority">' +
       priorities
         .map(
           (v, i) =>
@@ -2906,13 +3370,11 @@ function editor(id) {
             '</option>',
         )
         .join('') +
-      '</select></label></div><div class="row"><label>Project<input name="project" value="' +
-      esc(t.project) +
-      '"></label><label>Due date<input type="date" name="due" value="' +
+      '</select></label></div><div class="row fields"><div class="projectPicker">Project<input type="hidden" name="project" value="' +
+      esc(t.project || 'Personal') +
+      '"><details id="projects"><summary></summary><div id="projectChoices"></div><div class="row"><input id="newProject" placeholder="New project name" aria-label="New project name" maxlength="80"><button type="button" id="createProject">Add</button></div></details></div><label>Due date<input type="date" name="due" value="' +
       esc(t.due) +
-      '"></label></div><label>Checklist · one line per step<textarea name="notes" rows="2">' +
-      esc(t.notes) +
-      '</textarea></label>' +
+      '"></label></div><div class="between"><b>Checklist</b><button type="button" id="addStep">＋ Add step</button></div><div id="steps"></div><small class="muted">Enter or paste one step per line. Checking the last step saves and completes this cube.</small>' +
       '<label>Thumbnail<img id="preview" ' +
       (image ? 'src="' + esc(image) + '"' : 'hidden') +
       '><input type="file" accept="image/png,image/jpeg,image/webp" id="file"></label><label class="row"><input type="checkbox" name="repeat" ' +
@@ -2937,46 +3399,54 @@ function editor(id) {
       '"><label class="row"><input name="fixed" type="checkbox" ' +
       (t.fixed ? 'checked' : '') +
       '>Time sensitive</label></div></div>',
-    (f) =>
-      commit(
-        (n) => {
-          const repeat = f.has('repeat'),
-            title = f.get('title').trim(),
-            duration = Number(f.get('duration'))
-          const update = {
-            ...t,
-            title,
-            duration,
-            priority: +f.get('priority'),
-            project: f.get('project').trim() || 'Personal',
-            due: f.get('due'),
-            notes: f.get('notes'),
-            checked: t.notes === f.get('notes') ? t.checked : [],
-            image,
-            days: repeat ? f.getAll('days').map(Number) : null,
-            fixed: repeat && f.has('fixed'),
-            at: repeat ? toMinute(f.get('at')) : null,
-            sample: false,
-            icon: t.icon || suggest(title),
-          }
-          const ruleChanged =
-            JSON.stringify(t.days ?? null) !== JSON.stringify(update.days) ||
-            (repeat && (t.at !== update.at || !!t.fixed !== update.fixed))
-          if (ruleChanged) {
-            for (const [k, d] of Object.entries(n.days))
-              if (k >= dateKey()) d.items = d.items.filter((x) => x.id !== id)
-          } else if (t.duration !== duration)
-            for (const d of Object.values(n.days))
-              for (const x of d.items) if (x.id === id) x.duration = duration
-          n.tasks = n.tasks.filter((x) => x.id !== id)
-          n.tasks.unshift(update)
-        },
-        id ? 'Cube updated' : 'Cube created',
-      ),
+    (f) => {
+      let completed = false
+      const saved = commit((n) => {
+        const repeat = f.has('repeat'),
+          title = f.get('title').trim(),
+          duration = Number(f.get('duration'))
+        const update = {
+          ...t,
+          title,
+          duration,
+          priority: +f.get('priority'),
+          project: f.get('project').trim() || 'Personal',
+          due: f.get('due'),
+
+          image,
+          days: repeat ? f.getAll('days').map(Number) : null,
+          fixed: repeat && f.has('fixed'),
+          at: repeat ? toMinute(f.get('at')) : null,
+          sample: false,
+          icon: t.icon || suggest(title),
+        }
+        const ruleChanged =
+          JSON.stringify(t.days ?? null) !== JSON.stringify(update.days) ||
+          (repeat && (t.at !== update.at || !!t.fixed !== update.fixed))
+        if (ruleChanged) {
+          for (const [k, d] of Object.entries(n.days))
+            if (k >= dateKey()) d.items = d.items.filter((x) => x.id !== id)
+        } else if (t.duration !== duration)
+          for (const d of Object.values(n.days))
+            for (const x of d.items) if (x.id === id) x.duration = duration
+        n.tasks = n.tasks.filter((x) => x.id !== id)
+        n.tasks.unshift(update)
+        n.projects = projectNames(n)
+        completed = saveSteps(n, update, readSteps())
+        return completed
+          ? 'Completed · Undo to restore'
+          : id
+            ? 'Cube updated'
+            : 'Cube created'
+      })
+      if (saved && completed) celebrate()
+      return saved
+    },
     id
       ? btn('delete', 'Delete cube', 'danger', id)
       : '<small>Saved on this device</small>',
   )
+  bindEditor(t)
   $('[name=repeat]').onchange = (e) => ($('#rule').hidden = !e.target.checked)
   $('#file').onchange = async (e) => {
     if (!e.target.files[0]) return
@@ -3031,7 +3501,14 @@ function settings() {
             `<label>${label}<input type="color" name="priorityColor" value="${priorityColor(i)}" title="Choose the color for all ${label.toLowerCase()} priority cubes"></label>`,
         )
         .join('') +
-      '</div><p class="muted">Each color applies to every cube at that priority. Longer tasks make bigger cubes.</p><label class=row><input type=checkbox name=music ' +
+      '</div><p class="muted">Each color applies to every cube at that priority. Longer tasks make bigger cubes.</p><b>Cube width by duration</b><div class="sizing">' +
+      durationPresets
+        .map(
+          (v, i) =>
+            `<label>${durationLabels[i]}<input type="number" name="cubeWidth" min="140" max="360" required value="${(s.cubeWidths || defaultWidths)[i]}"></label>`,
+        )
+        .join('') +
+      '</div><small>Use increasing widths from 140 to 360 pixels. Height adjusts automatically.</small><label class=row><input type=checkbox name=music ' +
       (s.music !== false ? 'checked' : '') +
       '>Celebration music</label><p class="muted">Auto arrange uses these weights to choose the next available cube. Short tasks take up to 30 minutes. Long tasks take at least an hour.</p><div class="stats">' +
       ['High priority', 'Low priority', 'Short', 'Long']
@@ -3059,6 +3536,10 @@ function settings() {
           Notification.requestPermission()
       }
       return commit((n) => {
+        const widths = f.getAll('cubeWidth').map(Number)
+        if (widths.some((w, i) => i && w <= widths[i - 1]))
+          throw Error('Choose a larger width for each longer duration.')
+        n.cubeWidths = widths
         n.priorityColors = f.getAll('priorityColor')
         Object.assign(n, {
           music: f.has('music'),
@@ -3218,6 +3699,7 @@ function action(a, id) {
       r.onresult = (e) => {
         if (modal.open && $('form') === target && $('[name=title]')) {
           $('[name=title]').value = e.results[0][0].transcript
+          grow($('[name=title]'))
           $('#error').textContent = 'Review the title, then save.'
         }
       }
@@ -3269,6 +3751,7 @@ function action(a, id) {
     case 'restore':
       return apply((n) => {
         delete get(n, id).done
+        get(n, id).checked = []
         for (const d of Object.values(n.days))
           d.done = d.done.filter((v) => v !== id)
       })
@@ -3312,6 +3795,14 @@ function action(a, id) {
     case 'view':
       list = !list
       break
+    case 'fontup':
+    case 'fontdown':
+      fontSize = Math.max(
+        10,
+        Math.min(24, fontSize + (a === 'fontup' ? 1 : -1)),
+      )
+      localStorage.setItem('cubeFont', fontSize)
+      break
     case 'zoomin':
     case 'zoomout':
       zoom = Math.min(1.7, Math.max(0.65, zoom + (a === 'zoomin' ? 0.1 : -0.1)))
@@ -3335,12 +3826,39 @@ function preview(e) {
   g.reason = null
   const ghost = $('#ghost'),
     over = document.elementFromPoint(e.clientX, e.clientY)
+  if (board) {
+    if (!g.copy) {
+      const rect = g.source.getBoundingClientRect()
+      g.copy = g.source.cloneNode(true)
+      g.copy.removeAttribute('data-cube')
+      g.copy.removeAttribute('tabindex')
+      g.copy.classList.add('carried')
+      g.copy.inert = true
+      g.copy.style.zoom = zoom
+      g.copy.style.width = rect.width / zoom + 'px'
+      g.copy.style.height = rect.height / zoom + 'px'
+      g.dx = g.x - rect.left
+      g.dy = g.y - rect.top
+      document.body.append(g.copy)
+      g.source.classList.add('lifting')
+    }
+    g.copy.style.left = (e.clientX - g.dx) / zoom + 'px'
+    g.copy.style.top = (e.clientY - g.dy) / zoom + 'px'
+  }
   ghost.hidden = false
   ghost.className = ''
   ghost.style.left =
     Math.max(4, Math.min(innerWidth - 260, e.clientX + 14)) + 'px'
   ghost.style.top = Math.min(innerHeight - 65, e.clientY + 18) + 'px'
-  ghost.textContent = 'Release outside to cancel'
+  if (board) {
+    const rect = g.copy.getBoundingClientRect()
+    ghost.style.left = Math.max(4, Math.min(innerWidth - 180, rect.left)) + 'px'
+    ghost.style.top =
+      (rect.bottom + 58 < innerHeight
+        ? rect.bottom + 10
+        : Math.max(4, rect.top - 58)) + 'px'
+  }
+  ghost.textContent = board ? 'Drop in a bucket' : 'Release outside to cancel'
   const lane = $('#lane'),
     zone = over?.closest('[data-zone]')?.dataset.zone
   let fn
@@ -3364,13 +3882,11 @@ function preview(e) {
       over.closest('[data-zone]').classList.add('aim')
       g.fn = fn
       ghost.textContent =
-        esc(get(s, g.id).title) +
-        ' · ' +
-        (zone === 'remove'
+        zone === 'remove'
           ? 'Add to today'
           : zone === 'add'
             ? 'Return to cubes'
-            : 'Complete')
+            : 'Complete'
     }
     return
   }
@@ -3476,6 +3992,7 @@ main.onpointerdown = (e) => {
     id,
     x: e.clientX,
     y: e.clientY,
+    source: el,
     cube: !!el.dataset.cube,
     resize: e.target.classList.contains('resize'),
     upper: e.target.classList.contains('upper'),
@@ -3498,6 +4015,8 @@ function endDrag(cancel) {
   const g = drag
   if (!g) return
   drag = null
+  g.copy?.remove()
+  g.source.classList.remove('lifting')
   $('#ghost').hidden = true
   if (main.hasPointerCapture(g.pointer)) main.releasePointerCapture(g.pointer)
   if (cancel) {
@@ -3579,12 +4098,23 @@ document.onkeydown = (e) => {
 }
 main.onchange = (e) => {
   const { id, value } = e.target
-  if (e.target.dataset.check)
-    return commit((n) => {
+  if (e.target.dataset.check) {
+    let complete = false
+    const ok = commit((n) => {
       const t = get(n, e.target.dataset.check)
-      t.checked = (t.checked || []).filter((i) => i !== +value)
-      if (e.target.checked) t.checked.push(+value)
+      complete = saveSteps(
+        n,
+        t,
+        stepsOf(t).map((text, i) => ({
+          text,
+          checked: i === +value ? e.target.checked : checksOf(t).includes(i),
+        })),
+      )
     })
+    if (ok && complete) celebrate()
+    if (!ok) render()
+    return
+  }
   if (id === 'sort' || id === 'project') {
     if (id === 'sort') sort = value
     else project = value
@@ -3613,6 +4143,11 @@ $('#add').onclick = () => {
   board = true
   render()
   editor()
+}
+$('#widthMode').onclick = () => {
+  const narrow = document.body.classList.toggle('narrow')
+  $('#widthMode').textContent = narrow ? 'Wide' : 'Narrow'
+  window.desktop?.setWide?.(!narrow)
 }
 $('#settings').onclick = settings
 $('#undo').onclick = () => {
@@ -3730,6 +4265,8 @@ const hints = {
   start: 'Start the selected cube now and shift flexible work around it.',
   voice: 'Dictate a task title with your microphone',
   new: 'Create a new task cube',
+  fontup: 'Increase cube text size',
+  fontdown: 'Decrease cube text size',
   zoomout: 'Make cubes smaller',
   zoomin: 'Make cubes larger',
   add: 'Add this cube to today from the current time',

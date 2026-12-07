@@ -1651,3 +1651,203 @@ input[type='color'] {
     font-size: 10px;
   }
 }
+
+/* The native window opens maximized. Narrow also works in the portable page. */
+main {
+  max-width: none;
+}
+.narrow main {
+  max-width: min(1450px, 92vw);
+}
+#widthMode {
+  box-shadow: none;
+}
+.fontTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-left: 1px solid #1e1b3a35;
+  padding-left: 10px;
+}
+.fontTools button {
+  font-size: 13px;
+  min-height: 32px;
+}
+.library > .between {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.library .zoom {
+  flex-wrap: wrap;
+}
+.cube b,
+.board .cube b {
+  font-size: var(--cube-font, 15px);
+  -webkit-line-clamp: unset;
+  min-height: 0;
+  flex: 1;
+  line-height: 1.2;
+}
+.cube .between,
+.cube small {
+  flex-shrink: 0;
+}
+.cube small {
+  font-size: clamp(10px, calc(var(--cube-font) - 4px), 15px);
+}
+.cube .between {
+  font-size: clamp(10px, calc(var(--cube-font) - 3px), 15px);
+}
+.cube .between .row {
+  gap: 4px;
+}
+.board .completed .cube b {
+  font-size: clamp(10px, calc(var(--cube-font) - 3px), 18px);
+}
+.cube.carried {
+  position: fixed;
+  z-index: 14;
+  pointer-events: none;
+  transform: rotate(-3deg) scale(1.035);
+  box-shadow: 9px 16px 24px #17143a40;
+}
+.cube.carried * {
+  pointer-events: none;
+}
+.lifting {
+  opacity: 0.28;
+}
+#ghost {
+  z-index: 16;
+}
+body:has(.carried) {
+  cursor: grabbing;
+}
+dialog.editor {
+  width: min(820px, 94vw);
+  padding: 24px 28px;
+}
+.editor form,
+.editor label,
+.editor .row > * {
+  min-width: 0;
+}
+.editor textarea {
+  resize: none;
+  overflow: hidden;
+  line-height: 1.4;
+  field-sizing: content;
+  min-height: 40px;
+}
+.editor textarea[name='title'] {
+  font-size: 18px;
+  font-weight: 650;
+  min-height: 56px;
+}
+.editor .fields {
+  align-items: start;
+}
+.projectPicker {
+  display: grid;
+  gap: 7px;
+  flex: 1;
+  font-weight: 600;
+  min-width: 0;
+}
+#projects {
+  background: #fffdfa;
+  border: 1px solid #1e1b3a;
+  border-radius: 9px;
+  padding: 9px 12px;
+}
+#projects summary {
+  font:
+    600 14px DM,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+#projectChoices {
+  max-height: 200px;
+  overflow: auto;
+  margin: 9px 0;
+}
+#projectChoices .row {
+  gap: 4px;
+  margin-bottom: 4px;
+}
+#projectChoices button:first-child {
+  flex: 1;
+  justify-content: start;
+  overflow-wrap: anywhere;
+}
+#projectChoices button,
+.step button {
+  padding: 6px 9px;
+  box-shadow: none;
+}
+#projectChoices button:last-child:not(:only-child),
+.step button {
+  color: #a22c19;
+}
+#deleteProject p {
+  overflow-wrap: anywhere;
+}
+.choices,
+#steps {
+  display: grid;
+  gap: 7px;
+}
+.step input,
+.step button {
+  flex: none;
+}
+.step input:checked + textarea,
+#details label:has(input:checked) {
+  text-decoration: line-through;
+  color: #686571;
+}
+#details h3,
+#details label {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#details label.row {
+  align-items: start;
+  margin-bottom: 8px;
+}
+#details input[type='checkbox'] {
+  flex: none;
+}
+.sizing {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.sizing input {
+  padding: 7px 3px;
+}
+.sizing label {
+  min-width: 0;
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .editor .fields {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .editor .fields > * {
+    width: 100%;
+  }
+  dialog.editor {
+    padding: 16px;
+  }
+  .narrow main {
+    max-width: 100%;
+  }
+  #widthMode {
+    display: none;
+  }
+  .sizing {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

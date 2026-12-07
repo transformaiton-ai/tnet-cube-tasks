@@ -63,15 +63,15 @@ Click **+** between the buckets. Add a title and duration, then drag your cube i
 16. **Set repeat days** — Look for the repeat arrows on cubes and timeline blocks. Drag a flexible repeat to move it just for today. Edit the repeat rule to change a locked time.
 17. **Move work to tomorrow** — Carry a one-time cube forward and avoid tomorrow’s scheduled repeats.
 18. **Catch unfinished tasks** — Yesterday’s unfinished one-time cubes return to the bucket automatically.
-19. **Filter the bucket** — Switch between All tasks, Tomorrow and This week. Narrow the list by project.
-20. **Read priority and duration at a glance** — Low is light cream, Medium is blue and High is charcoal. Change the three colors in Settings. Each choice applies everywhere, including existing cubes. A 15-minute cube is small, an hour is medium and longer tasks are larger.
+19. **Filter the bucket** — Switch between All tasks, Tomorrow and This week. Filter by project. In the cube editor, open Project to choose or create a project. Click × to remove a project, then move its tasks to Personal or delete them. Personal is always available.
+20. **Read priority and duration at a glance** — Low is light cream, Medium is blue and High is charcoal. Change the three colors in Settings. Each choice applies everywhere, including existing cubes. Choose 15 min, 30 min, 1 hr, 2 hrs or 4 hrs. In Settings, choose an increasing cube width for each duration. Other durations keep their exact times.
 
 ### Make the board yours
 
-21. **Zoom your cubes** — Use the magnifiers to fit more work on a small display or make titles easier to read.
+21. **Zoom your cubes** — The app opens maximized. Use Narrow or Wide to change the layout. Use the magnifiers to zoom the board and A− or A+ to change just the cube text.
 22. **Recognize a task at a glance** — Attach a picture and preview it before saving.
 23. **Capture a spoken title** — Use the microphone with Windows voice typing or a compatible browser. Review the text before saving.
-24. **Break work into steps** — Keep a checklist, due date and project inside a cube.
+24. **Break work into steps** — Paste one step per line in the wider editor. Check each step there or in Plan my day. The last check saves the task and moves it to Completed. Repeating cubes start fresh each day.
 25. **Clear today safely** — Return tasks to the bucket without deleting them. Repeat rules stay intact.
 26. **Undo a change** — Recover a cube after an accidental drop, completion or deletion.
 27. **Celebrate with ALO** — Watch ALO glide across the screen with fireworks and a short tune. Music can be muted.

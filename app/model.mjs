@@ -231,7 +231,12 @@ export function finish(s, id, now = minute()) {
   d.items = d.items.filter((x) => x.id !== id)
   if (!t) return
   d.done.push(id)
-  if (!t.days) t.done = dateKey()
+  if (!t.days) {
+    t.done = dateKey()
+    for (const [k, planned] of Object.entries(s.days))
+      if (k > dateKey())
+        planned.items = planned.items.filter((x) => x.id !== id)
+  }
   if (live && next) {
     const n = d.items.find((x) => x.id === next.id)
     n.at = now
@@ -363,4 +368,65 @@ export function demo() {
   }
   day(s)
   return s
+}
+
+export const durationPresets = [15, 30, 60, 120, 240]
+export const defaultWidths = [144, 158, 178, 204, 232]
+export function cubeWidth(minutes, widths = defaultWidths) {
+  const i = durationPresets.findIndex((m) => minutes <= m)
+  if (i === 0) return widths[0]
+  if (i < 0) return widths.at(-1) + Math.round(16 * Math.log2(minutes / 240))
+  const ratio =
+    (minutes - durationPresets[i - 1]) /
+    (durationPresets[i] - durationPresets[i - 1])
+  return Math.round(widths[i - 1] + ratio * (widths[i] - widths[i - 1]))
+}
+export function projectNames(state) {
+  return [
+    ...new Set([
+      'Personal',
+      ...(state.projects || []),
+      ...state.tasks.map((t) => t.project || 'Personal'),
+    ]),
+  ]
+}
+export function deleteProject(state, name, removeTasks) {
+  if (!name || name === 'Personal')
+    throw Error('Personal is the default project.')
+  const ids = new Set(
+    state.tasks.filter((t) => t.project === name).map((t) => t.id),
+  )
+  state.projects = projectNames(state).filter((p) => p !== name)
+  if (!removeTasks) {
+    for (const t of state.tasks) if (ids.has(t.id)) t.project = 'Personal'
+    return
+  }
+  state.tasks = state.tasks.filter((t) => !ids.has(t.id))
+  for (const d of Object.values(state.days)) {
+    d.items = d.items.filter((x) => !ids.has(x.id))
+    d.done = d.done.filter((id) => !ids.has(id))
+    d.skip = d.skip.filter((id) => !ids.has(id))
+  }
+}
+export const stepsOf = (t) =>
+  (t.notes || '')
+    .split('\n')
+    .map((v) => v.trim())
+    .filter(Boolean)
+export const checksOf = (t) =>
+  t.days && t.checkedDay !== dateKey() ? [] : t.checked || []
+export function saveSteps(state, t, rows) {
+  const steps = rows.filter((r) => r.text.trim())
+  t.notes = steps.map((r) => r.text.trim()).join('\n')
+  t.checked = steps.flatMap((r, i) => (r.checked ? [i] : []))
+  t.checkedDay = dateKey()
+  if (
+    !steps.length ||
+    t.checked.length !== steps.length ||
+    t.done ||
+    day(state).done.includes(t.id)
+  )
+    return false
+  finish(state, t.id)
+  return true
 }

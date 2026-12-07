@@ -1,4 +1,12 @@
 import {
+  durationPresets,
+  defaultWidths,
+  cubeWidth,
+  projectNames,
+  deleteProject,
+  stepsOf,
+  checksOf,
+  saveSteps,
   uid,
   dateKey,
   minute,
@@ -91,6 +99,7 @@ let s = read() || demo(),
   list = false,
   sort = 'priority',
   project = '',
+  fontSize = Number(localStorage.getItem('cubeFont')) || 15,
   zoom = Number(localStorage.getItem('cubeZoom')) || 1,
   filter = 'all',
   history = [],
@@ -114,6 +123,11 @@ function commit(fn, msg, undo = false) {
   const n = structuredClone(s)
   try {
     const result = fn(n)
+    // Older versions saved independent appearance overrides on each task.
+    for (const task of n.tasks) {
+      delete task.color
+      delete task.size
+    }
     validateState(n)
     if (!window.desktop && (read()?.revision ?? 0) !== s.revision)
       throw Error('Plan changed in another window. Retry your edit.')
@@ -152,9 +166,8 @@ function appearance(t, minutes = t.duration) {
       return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
     })
   const ink = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? '#181629' : '#ffffff'
-  // A single duration curve in both views, independent of the available row width.
-  const growth = Math.round(40 * Math.log2(1 + (minutes || 0) / 60))
-  return `--paint:${hex};--ink:${ink};--w:${134 + growth}px;--h:${116 + growth}px;`
+  const width = cubeWidth(minutes || 15, s.cubeWidths)
+  return `--paint:${hex};--ink:${ink};--w:${width}px;--h:${width - 18}px;`
 }
 const repeatMark =
   '<span class="repeatMark" role="img" aria-label="Repeats" title="Repeats on selected days">' +
@@ -167,6 +180,13 @@ function zoomBar() {
     Math.round(zoom * 100) +
     '%' +
     btn('zoomin', icon('search') + '+') +
+    '<span class="fontTools">' +
+    btn('fontdown', 'A−') +
+    '<output>' +
+    fontSize +
+    '</output>' +
+    btn('fontup', 'A+') +
+    '</span>' +
     '</div>'
   )
 }
@@ -302,9 +322,7 @@ function timeline(n = s, preview) {
   return html + '<div id="now" hidden><span></span></div>'
 }
 function checklist(t) {
-  return (t.notes || '')
-    .split('\n')
-    .filter(Boolean)
+  return stepsOf(t)
     .map(
       (v, i) =>
         '<label class="row"><input type="checkbox" data-check="' +
@@ -312,7 +330,7 @@ function checklist(t) {
         '" value="' +
         i +
         '" ' +
-        (t.checked?.includes(i) ? 'checked' : '') +
+        (checksOf(t).includes(i) ? 'checked' : '') +
         '>' +
         esc(v) +
         '</label>',
@@ -377,6 +395,7 @@ function details(n = s, id = selected) {
 function render() {
   document.body.classList.toggle('tasksView', board)
   main.style.setProperty('--zoom', zoom)
+  document.body.style.setProperty('--cube-font', fontSize + 'px')
 
   const scroll = $('#lane')?.scrollTop,
     lib = $('.library .scroll')?.scrollTop,
@@ -435,7 +454,7 @@ function render() {
         day: 'numeric',
       }) +
       '</small></h1><div class="row wrap"><select id="project"><option value="">All projects</option>' +
-      [...new Set(s.tasks.map((t) => t.project || 'Personal'))]
+      projectNames(s)
         .map(
           (v) =>
             '<option ' +
@@ -571,6 +590,10 @@ function render() {
   tick()
 }
 function form(title, html, save, extra = '') {
+  modal.classList.toggle(
+    'editor',
+    title === 'New cube' || title === 'Edit cube',
+  )
   modal.innerHTML =
     '<form><div class="between"><h2>' +
     title +
@@ -599,6 +622,189 @@ function removeTask(n, id) {
     d.skip = d.skip.filter((x) => x !== id)
   }
 }
+const durationLabels = ['15 min', '30 min', '1 hr', '2 hrs', '4 hrs']
+function durationOptions(current) {
+  const options = durationPresets.map((v, i) => [v, durationLabels[i]])
+  // Keep exact durations of older tasks when editing unrelated fields.
+  if (!durationPresets.includes(current))
+    options.unshift([current, dur(current) + ' (current)'])
+  return options
+    .map(
+      ([v, label]) =>
+        `<option value="${v}" ${current === v ? 'selected' : ''}>${label}</option>`,
+    )
+    .join('')
+}
+function grow(input) {
+  input.style.height = 'auto'
+  input.style.height = input.scrollHeight + 4 + 'px'
+}
+window.addEventListener('resize', () => {
+  if (modal.open) modal.querySelectorAll('textarea').forEach(grow)
+})
+function readSteps() {
+  return Array.from(document.querySelectorAll('#steps .step'), (row) => ({
+    text: row.querySelector('textarea').value.trim(),
+    checked: row.querySelector('input').checked,
+  }))
+}
+function addStep(text = '', checked = false, after = null) {
+  const row = document.createElement('div')
+  row.className = 'row step'
+  row.innerHTML =
+    '<input type="checkbox" aria-label="Complete step"><textarea rows="1" aria-label="Checklist step" placeholder="Type a step"></textarea><button type="button" aria-label="Remove step" title="Remove step">×</button>'
+  if (after) after.after(row)
+  else $('#steps').append(row)
+  const box = row.querySelector('input'),
+    field = row.querySelector('textarea')
+  field.value = text
+  box.checked = checked
+  box.disabled = !text.trim()
+  grow(field)
+  field.oninput = () => {
+    const parts = field.value.split(/\r?\n/)
+    field.value = parts.shift()
+    grow(field)
+    box.disabled = !field.value.trim()
+    if (box.disabled) box.checked = false
+    let last = row
+    for (const part of parts) last = addStep(part, false, last)
+    if (last !== row) last.querySelector('textarea').focus()
+  }
+  field.onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault()
+      const rest = field.value.slice(field.selectionEnd)
+      field.value = field.value.slice(0, field.selectionStart)
+      field.oninput()
+      addStep(rest, false, row).querySelector('textarea').focus()
+    }
+  }
+  box.onchange = () => {
+    const steps = readSteps().filter((x) => x.text)
+    if (
+      steps.length &&
+      steps.every((x) => x.checked) &&
+      !$('form .primary').disabled
+    )
+      $('form').requestSubmit()
+  }
+  row.querySelector('button').onclick = () => {
+    row.remove()
+    if (!$('#steps').children.length) addStep()
+  }
+  return row
+}
+function bindEditor(task) {
+  const title = $('[name=title]')
+  title.oninput = () => grow(title)
+  grow(title)
+  const steps = stepsOf(task)
+  steps.forEach((line, i) => addStep(line, checksOf(task).includes(i)))
+  if (!steps.length) addStep()
+  $('#addStep').onclick = () => addStep().querySelector('textarea').focus()
+  const picker = $('#projects'),
+    value = $('[name=project]'),
+    input = $('#newProject')
+  function chooseName(name) {
+    value.value = name
+    picker.querySelector('summary').textContent = name
+    picker.open = false
+  }
+  function refresh() {
+    const list = $('#projectChoices')
+    list.replaceChildren()
+    for (const name of projectNames(s)) {
+      const row = document.createElement('div')
+      row.className = 'row'
+      const option = document.createElement('button')
+      option.type = 'button'
+      option.textContent = name
+      option.onclick = () => chooseName(name)
+      row.append(option)
+      if (name !== 'Personal') {
+        const del = document.createElement('button')
+        del.type = 'button'
+        del.textContent = '×'
+        del.title = 'Delete project ' + name
+        del.setAttribute('aria-label', del.title)
+        del.onclick = () => confirmProject(name)
+        row.append(del)
+      }
+      list.append(row)
+    }
+  }
+  function confirmProject(name) {
+    const tasks = s.tasks.filter((t) => t.project === name)
+    const dialog = document.createElement('dialog')
+    dialog.id = 'deleteProject'
+    dialog.innerHTML =
+      '<h2>Delete project?</h2><p></p><div class="choices"><button type="button" id="keepTasks" class="on">Move tasks to Personal</button><button type="button" class="danger" id="deleteTasks">Delete project and tasks</button><button type="button" id="cancelProject">Cancel</button></div>'
+    dialog.querySelector('p').textContent =
+      `“${name}” has ${tasks.length} task(s), including any completed and repeating cubes. Delete all its tasks too?`
+    document.body.append(dialog)
+    dialog.onclose = () => dialog.remove()
+    dialog.querySelector('#cancelProject').onclick = () => dialog.close()
+    for (const remove of [false, true]) {
+      const b = dialog.querySelector(remove ? '#deleteTasks' : '#keepTasks')
+      if (!tasks.length) {
+        if (remove) b.hidden = true
+        else b.textContent = 'Delete empty project'
+      }
+      b.onclick = () => {
+        dialog.close()
+        if (
+          !commit(
+            (n) => deleteProject(n, name, remove),
+            'Project removed · Undo to restore',
+          )
+        )
+          return
+        if (project === name) {
+          project = ''
+          render()
+        }
+        if (remove && tasks.some((t) => t.id === task.id)) {
+          modal.close()
+          return
+        }
+        if (value.value === name) chooseName('Personal')
+        refresh()
+      }
+    }
+    dialog.showModal()
+    dialog.querySelector('#cancelProject').focus()
+  }
+  $('#createProject').onclick = () => {
+    const name = input.value.trim()
+    if (!name) {
+      input.focus()
+      return
+    }
+    const match = projectNames(s).find(
+      (p) => p.toLowerCase() === name.toLowerCase(),
+    )
+    if (
+      !match &&
+      !commit((n) => {
+        n.projects = [...projectNames(n), name]
+      })
+    )
+      return
+    chooseName(match || name)
+    input.value = ''
+    refresh()
+  }
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      $('#createProject').click()
+    }
+  }
+  chooseName(value.value)
+  refresh()
+}
+
 function editor(id) {
   const t = s.tasks.find((t) => t.id === id) || {
     id: uid(),
@@ -609,13 +815,13 @@ function editor(id) {
   let image = t.image
   form(
     id ? 'Edit cube' : 'New cube',
-    '<label>Task<div class="row"><input autofocus required name="title" maxlength="160" placeholder="What needs doing?" value="' +
+    '<label>Task<div class="row"><textarea autofocus required name="title" rows="2" placeholder="What needs doing?">' +
       esc(t.title) +
-      '">' +
+      '</textarea>' +
       btn('voice', icon('mic')) +
-      '</div></label><div class="row"><label>Minutes<input name="duration" type="number" min="1" max="1440" required value="' +
-      t.duration +
-      '"></label><label>Priority<select name="priority">' +
+      '</div></label><div class="row"><label>Duration<select name="duration">' +
+      durationOptions(t.duration) +
+      '</select></label><label>Priority<select name="priority">' +
       priorities
         .map(
           (v, i) =>
@@ -628,13 +834,11 @@ function editor(id) {
             '</option>',
         )
         .join('') +
-      '</select></label></div><div class="row"><label>Project<input name="project" value="' +
-      esc(t.project) +
-      '"></label><label>Due date<input type="date" name="due" value="' +
+      '</select></label></div><div class="row fields"><div class="projectPicker">Project<input type="hidden" name="project" value="' +
+      esc(t.project || 'Personal') +
+      '"><details id="projects"><summary></summary><div id="projectChoices"></div><div class="row"><input id="newProject" placeholder="New project name" aria-label="New project name" maxlength="80"><button type="button" id="createProject">Add</button></div></details></div><label>Due date<input type="date" name="due" value="' +
       esc(t.due) +
-      '"></label></div><label>Checklist · one line per step<textarea name="notes" rows="2">' +
-      esc(t.notes) +
-      '</textarea></label>' +
+      '"></label></div><div class="between"><b>Checklist</b><button type="button" id="addStep">＋ Add step</button></div><div id="steps"></div><small class="muted">Enter or paste one step per line. Checking the last step saves and completes this cube.</small>' +
       '<label>Thumbnail<img id="preview" ' +
       (image ? 'src="' + esc(image) + '"' : 'hidden') +
       '><input type="file" accept="image/png,image/jpeg,image/webp" id="file"></label><label class="row"><input type="checkbox" name="repeat" ' +
@@ -659,46 +863,54 @@ function editor(id) {
       '"><label class="row"><input name="fixed" type="checkbox" ' +
       (t.fixed ? 'checked' : '') +
       '>Time sensitive</label></div></div>',
-    (f) =>
-      commit(
-        (n) => {
-          const repeat = f.has('repeat'),
-            title = f.get('title').trim(),
-            duration = Number(f.get('duration'))
-          const update = {
-            ...t,
-            title,
-            duration,
-            priority: +f.get('priority'),
-            project: f.get('project').trim() || 'Personal',
-            due: f.get('due'),
-            notes: f.get('notes'),
-            checked: t.notes === f.get('notes') ? t.checked : [],
-            image,
-            days: repeat ? f.getAll('days').map(Number) : null,
-            fixed: repeat && f.has('fixed'),
-            at: repeat ? toMinute(f.get('at')) : null,
-            sample: false,
-            icon: t.icon || suggest(title),
-          }
-          const ruleChanged =
-            JSON.stringify(t.days ?? null) !== JSON.stringify(update.days) ||
-            (repeat && (t.at !== update.at || !!t.fixed !== update.fixed))
-          if (ruleChanged) {
-            for (const [k, d] of Object.entries(n.days))
-              if (k >= dateKey()) d.items = d.items.filter((x) => x.id !== id)
-          } else if (t.duration !== duration)
-            for (const d of Object.values(n.days))
-              for (const x of d.items) if (x.id === id) x.duration = duration
-          n.tasks = n.tasks.filter((x) => x.id !== id)
-          n.tasks.unshift(update)
-        },
-        id ? 'Cube updated' : 'Cube created',
-      ),
+    (f) => {
+      let completed = false
+      const saved = commit((n) => {
+        const repeat = f.has('repeat'),
+          title = f.get('title').trim(),
+          duration = Number(f.get('duration'))
+        const update = {
+          ...t,
+          title,
+          duration,
+          priority: +f.get('priority'),
+          project: f.get('project').trim() || 'Personal',
+          due: f.get('due'),
+
+          image,
+          days: repeat ? f.getAll('days').map(Number) : null,
+          fixed: repeat && f.has('fixed'),
+          at: repeat ? toMinute(f.get('at')) : null,
+          sample: false,
+          icon: t.icon || suggest(title),
+        }
+        const ruleChanged =
+          JSON.stringify(t.days ?? null) !== JSON.stringify(update.days) ||
+          (repeat && (t.at !== update.at || !!t.fixed !== update.fixed))
+        if (ruleChanged) {
+          for (const [k, d] of Object.entries(n.days))
+            if (k >= dateKey()) d.items = d.items.filter((x) => x.id !== id)
+        } else if (t.duration !== duration)
+          for (const d of Object.values(n.days))
+            for (const x of d.items) if (x.id === id) x.duration = duration
+        n.tasks = n.tasks.filter((x) => x.id !== id)
+        n.tasks.unshift(update)
+        n.projects = projectNames(n)
+        completed = saveSteps(n, update, readSteps())
+        return completed
+          ? 'Completed · Undo to restore'
+          : id
+            ? 'Cube updated'
+            : 'Cube created'
+      })
+      if (saved && completed) celebrate()
+      return saved
+    },
     id
       ? btn('delete', 'Delete cube', 'danger', id)
       : '<small>Saved on this device</small>',
   )
+  bindEditor(t)
   $('[name=repeat]').onchange = (e) => ($('#rule').hidden = !e.target.checked)
   $('#file').onchange = async (e) => {
     if (!e.target.files[0]) return
@@ -753,7 +965,14 @@ function settings() {
             `<label>${label}<input type="color" name="priorityColor" value="${priorityColor(i)}" title="Choose the color for all ${label.toLowerCase()} priority cubes"></label>`,
         )
         .join('') +
-      '</div><p class="muted">Each color applies to every cube at that priority. Longer tasks make bigger cubes.</p><label class=row><input type=checkbox name=music ' +
+      '</div><p class="muted">Each color applies to every cube at that priority. Longer tasks make bigger cubes.</p><b>Cube width by duration</b><div class="sizing">' +
+      durationPresets
+        .map(
+          (v, i) =>
+            `<label>${durationLabels[i]}<input type="number" name="cubeWidth" min="140" max="360" required value="${(s.cubeWidths || defaultWidths)[i]}"></label>`,
+        )
+        .join('') +
+      '</div><small>Use increasing widths from 140 to 360 pixels. Height adjusts automatically.</small><label class=row><input type=checkbox name=music ' +
       (s.music !== false ? 'checked' : '') +
       '>Celebration music</label><p class="muted">Auto arrange uses these weights to choose the next available cube. Short tasks take up to 30 minutes. Long tasks take at least an hour.</p><div class="stats">' +
       ['High priority', 'Low priority', 'Short', 'Long']
@@ -781,6 +1000,10 @@ function settings() {
           Notification.requestPermission()
       }
       return commit((n) => {
+        const widths = f.getAll('cubeWidth').map(Number)
+        if (widths.some((w, i) => i && w <= widths[i - 1]))
+          throw Error('Choose a larger width for each longer duration.')
+        n.cubeWidths = widths
         n.priorityColors = f.getAll('priorityColor')
         Object.assign(n, {
           music: f.has('music'),
@@ -940,6 +1163,7 @@ function action(a, id) {
       r.onresult = (e) => {
         if (modal.open && $('form') === target && $('[name=title]')) {
           $('[name=title]').value = e.results[0][0].transcript
+          grow($('[name=title]'))
           $('#error').textContent = 'Review the title, then save.'
         }
       }
@@ -991,6 +1215,7 @@ function action(a, id) {
     case 'restore':
       return apply((n) => {
         delete get(n, id).done
+        get(n, id).checked = []
         for (const d of Object.values(n.days))
           d.done = d.done.filter((v) => v !== id)
       })
@@ -1034,6 +1259,14 @@ function action(a, id) {
     case 'view':
       list = !list
       break
+    case 'fontup':
+    case 'fontdown':
+      fontSize = Math.max(
+        10,
+        Math.min(24, fontSize + (a === 'fontup' ? 1 : -1)),
+      )
+      localStorage.setItem('cubeFont', fontSize)
+      break
     case 'zoomin':
     case 'zoomout':
       zoom = Math.min(1.7, Math.max(0.65, zoom + (a === 'zoomin' ? 0.1 : -0.1)))
@@ -1057,12 +1290,39 @@ function preview(e) {
   g.reason = null
   const ghost = $('#ghost'),
     over = document.elementFromPoint(e.clientX, e.clientY)
+  if (board) {
+    if (!g.copy) {
+      const rect = g.source.getBoundingClientRect()
+      g.copy = g.source.cloneNode(true)
+      g.copy.removeAttribute('data-cube')
+      g.copy.removeAttribute('tabindex')
+      g.copy.classList.add('carried')
+      g.copy.inert = true
+      g.copy.style.zoom = zoom
+      g.copy.style.width = rect.width / zoom + 'px'
+      g.copy.style.height = rect.height / zoom + 'px'
+      g.dx = g.x - rect.left
+      g.dy = g.y - rect.top
+      document.body.append(g.copy)
+      g.source.classList.add('lifting')
+    }
+    g.copy.style.left = (e.clientX - g.dx) / zoom + 'px'
+    g.copy.style.top = (e.clientY - g.dy) / zoom + 'px'
+  }
   ghost.hidden = false
   ghost.className = ''
   ghost.style.left =
     Math.max(4, Math.min(innerWidth - 260, e.clientX + 14)) + 'px'
   ghost.style.top = Math.min(innerHeight - 65, e.clientY + 18) + 'px'
-  ghost.textContent = 'Release outside to cancel'
+  if (board) {
+    const rect = g.copy.getBoundingClientRect()
+    ghost.style.left = Math.max(4, Math.min(innerWidth - 180, rect.left)) + 'px'
+    ghost.style.top =
+      (rect.bottom + 58 < innerHeight
+        ? rect.bottom + 10
+        : Math.max(4, rect.top - 58)) + 'px'
+  }
+  ghost.textContent = board ? 'Drop in a bucket' : 'Release outside to cancel'
   const lane = $('#lane'),
     zone = over?.closest('[data-zone]')?.dataset.zone
   let fn
@@ -1086,13 +1346,11 @@ function preview(e) {
       over.closest('[data-zone]').classList.add('aim')
       g.fn = fn
       ghost.textContent =
-        esc(get(s, g.id).title) +
-        ' · ' +
-        (zone === 'remove'
+        zone === 'remove'
           ? 'Add to today'
           : zone === 'add'
             ? 'Return to cubes'
-            : 'Complete')
+            : 'Complete'
     }
     return
   }
@@ -1198,6 +1456,7 @@ main.onpointerdown = (e) => {
     id,
     x: e.clientX,
     y: e.clientY,
+    source: el,
     cube: !!el.dataset.cube,
     resize: e.target.classList.contains('resize'),
     upper: e.target.classList.contains('upper'),
@@ -1220,6 +1479,8 @@ function endDrag(cancel) {
   const g = drag
   if (!g) return
   drag = null
+  g.copy?.remove()
+  g.source.classList.remove('lifting')
   $('#ghost').hidden = true
   if (main.hasPointerCapture(g.pointer)) main.releasePointerCapture(g.pointer)
   if (cancel) {
@@ -1301,12 +1562,23 @@ document.onkeydown = (e) => {
 }
 main.onchange = (e) => {
   const { id, value } = e.target
-  if (e.target.dataset.check)
-    return commit((n) => {
+  if (e.target.dataset.check) {
+    let complete = false
+    const ok = commit((n) => {
       const t = get(n, e.target.dataset.check)
-      t.checked = (t.checked || []).filter((i) => i !== +value)
-      if (e.target.checked) t.checked.push(+value)
+      complete = saveSteps(
+        n,
+        t,
+        stepsOf(t).map((text, i) => ({
+          text,
+          checked: i === +value ? e.target.checked : checksOf(t).includes(i),
+        })),
+      )
     })
+    if (ok && complete) celebrate()
+    if (!ok) render()
+    return
+  }
   if (id === 'sort' || id === 'project') {
     if (id === 'sort') sort = value
     else project = value
@@ -1335,6 +1607,11 @@ $('#add').onclick = () => {
   board = true
   render()
   editor()
+}
+$('#widthMode').onclick = () => {
+  const narrow = document.body.classList.toggle('narrow')
+  $('#widthMode').textContent = narrow ? 'Wide' : 'Narrow'
+  window.desktop?.setWide?.(!narrow)
 }
 $('#settings').onclick = settings
 $('#undo').onclick = () => {
@@ -1452,6 +1729,8 @@ const hints = {
   start: 'Start the selected cube now and shift flexible work around it.',
   voice: 'Dictate a task title with your microphone',
   new: 'Create a new task cube',
+  fontup: 'Increase cube text size',
+  fontdown: 'Decrease cube text size',
   zoomout: 'Make cubes smaller',
   zoomin: 'Make cubes larger',
   add: 'Add this cube to today from the current time',

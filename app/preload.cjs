@@ -1,5 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('desktop', {
+  setWide: (wide) => ipcRenderer.send('cube:width', wide),
   windows: process.platform === 'win32',
   dictate: () => ipcRenderer.send('dictate'),
   read: () => ipcRenderer.sendSync('read'),
