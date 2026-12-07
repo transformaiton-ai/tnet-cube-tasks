@@ -17,4 +17,4 @@ Use the approved Transformaiton wordmark and website link in the footer alongsid
 
 ## Desktop updates
 
-For an installed copy with UPDATE beside Help, use that button for normal updates. Older versions or a changed Electron runtime require the standard installer. Release a stable update by increasing both tnet.json and app/package.json to the same numeric major.minor.patch version in one commit on main. Keep app/updater.cjs and the preload button in future versions. Run node --test tests/updater.test.cjs before publishing.
+For an installed copy with UPDATE TO LATEST (UPDATE in 1.2.0) beside Help, use that button for normal updates. Older versions or a changed Electron runtime require the standard installer. Release a stable update by increasing both tnet.json and app/package.json to the same numeric major.minor.patch version in one commit on main. Keep app/updater.cjs and the preload button in future versions. Run node --test tests/updater.test.cjs before publishing.

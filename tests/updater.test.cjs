@@ -124,3 +124,55 @@ for (const fail of [false, true])
       if (!fail) assert.equal(read(backup), live)
     },
   )
+
+test('desktop update button checks GitHub on demand and keeps its label', async () => {
+  const vm = require('node:vm')
+  let button, startup, click
+  const calls = []
+  const footer = {
+    querySelector: () => null,
+    insertBefore: (el) => {
+      button = el
+    },
+  }
+  vm.runInNewContext(
+    fs.readFileSync(require.resolve('../app/preload.cjs'), 'utf8'),
+    {
+      require: () => ({
+        contextBridge: { exposeInMainWorld() {} },
+        ipcRenderer: {
+          invoke: async (name, manual) => {
+            calls.push([name, manual])
+            return manual ? null : '1.4.0'
+          },
+        },
+      }),
+      process: { platform: 'win32' },
+      document: {
+        querySelector: () => footer,
+        createElement: () => ({
+          style: {},
+          addEventListener: (_, fn) => {
+            click = fn
+          },
+        }),
+      },
+      window: { addEventListener: (_, fn) => fn() },
+      setTimeout: (fn) => {
+        startup = fn
+      },
+      setInterval: () => {},
+    },
+  )
+  assert.equal(button.textContent, 'UPDATE TO LATEST')
+  await startup()
+  assert.equal(button.style.background, '#ffd23f')
+  assert.equal(button.textContent, 'UPDATE TO LATEST')
+  await click()
+  assert.deepEqual(calls, [
+    ['tnet:update', false],
+    ['tnet:update', true],
+  ])
+  assert.equal(button.textContent, 'UPDATE TO LATEST')
+  assert.equal(button.disabled, false)
+})

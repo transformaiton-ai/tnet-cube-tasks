@@ -14,7 +14,7 @@ Paste this into Claude Code, Codex, Cursor, Gemini CLI or another coding assista
 Setup github.com/transformaiton-ai/tnet-cube-tasks
 ```
 
-Your assistant follows [AGENTS.md](AGENTS.md), downloads the app, creates a desktop shortcut and opens it. For future releases, use **UPDATE** beside Help.
+Your assistant follows [AGENTS.md](AGENTS.md), downloads the app, creates a desktop shortcut and opens it. For future releases, use **UPDATE TO LATEST** beside Help.
 
 **Windows** · PowerShell
 
@@ -32,22 +32,22 @@ Prefer to inspect the files first? [Download the ZIP](https://github.com/transfo
 
 ## How it works
 
-Click **+** between the buckets. Add a title and duration, then drag your cube into **Today**. Open **Plan my day** to choose a start time. A yellow cube is selected. The red line marks the current minute.
+Click **+** between the buckets. Add a title and duration, then drag your cube into **Today**. Open **Plan my day** to choose a start time. A yellow outline marks your selection. The red line marks the current minute.
 
 ![Drag a cube into Today and extend a task around a locked appointment](docs/demo.gif)
 
 ### From the bucket to the timeline
 
-![The selected yellow cube, ALO countdown and live timeline](docs/plan.png)
+![The selected cube with a yellow outline, ALO countdown and live timeline](docs/plan.png)
 
 1. **Choose today’s work** — Drag cubes out of the task bucket and into Today. Leave the rest for another day.
 2. **Plan from now** — The first cube starts at the current minute or when working hours begin.
 3. **Auto arrange** — Reorder the work you picked for today using priority and duration preferences.
 4. **Protect appointments** — Lock a repeat so an extended meeting can’t move school pickup.
 5. **Split around a lock** — A one-hour task at 2:30 PM pauses for a 3–4 PM appointment and resumes at 4 PM.
-6. **Move to Now** — Select a yellow cube and bring it forward. Flexible work moves out of its way.
+6. **Move to Now** — Select a cube and bring it forward. Flexible work moves out of its way.
 7. **Resize in quarter hours** — Pull a block’s lower edge to add or remove 15 minutes.
-8. **Swap two blocks** — Use the six-dot grip to trade positions with another future task.
+8. **Swap two blocks** — Hold Shift while dragging one future task onto another. Drag normally to change a start time in 15-minute steps.
 9. **Take a break** — Add a break after a task and drag either edge to adjust its length.
 10. **Set an exact gap** — Leave ten minutes between tasks, even on a 15-minute grid.
 
@@ -60,11 +60,11 @@ Click **+** between the buckets. Add a title and duration, then drag your cube i
 13. **Stay focused** — See the active task and its remaining minutes beside ALO.
 14. **Extend a task** — Click +15 min as often as needed. Later tasks follow along.
 15. **Finish early** — Complete the active cube to bring the next task forward.
-16. **Set repeat days** — Choose weekdays, a time and a duration for recurring routines.
+16. **Set repeat days** — Look for the repeat arrows on cubes and timeline blocks. Drag a flexible repeat to move it just for today. Edit the repeat rule to change a locked time.
 17. **Move work to tomorrow** — Carry a one-time cube forward and avoid tomorrow’s scheduled repeats.
 18. **Catch unfinished tasks** — Yesterday’s unfinished one-time cubes return to the bucket automatically.
 19. **Filter the bucket** — Switch between All tasks, Tomorrow and This week. Narrow the list by project.
-20. **Choose colors and sizes** — Personalize each cube in Settings or double-click it to edit.
+20. **Read priority and duration at a glance** — Low is light cream, Medium is blue and High is charcoal. Change the three colors in Settings. Each choice applies everywhere, including existing cubes. A 15-minute cube is small, an hour is medium and longer tasks are larger.
 
 ### Make the board yours
 
@@ -81,7 +81,7 @@ Click **+** between the buckets. Add a title and duration, then drag your cube i
 
 ## Updates
 
-Click **UPDATE** beside Help in the full desktop window. The button turns yellow when a newer version is available. Choose **Update and restart** or **Later**. Finish any active work before restarting.
+In the installed desktop app, click **UPDATE TO LATEST** beside Help. Version 1.2.0 calls this button **UPDATE**. Click it once to get the new version. The button turns yellow when a newer version is available. Choose **Update and restart** or **Later**. Finish any active work before restarting.
 
 The installed app checks its public GitHub version on startup and once a day while open. No task content, usage history, scan results or account credentials are sent to GitHub. It downloads app files from one commit and checks their Git blob hashes before replacing the installed copy. Local user data stays in place. The previous app files remain under `~/.transformaiton/updates` for recovery.
 

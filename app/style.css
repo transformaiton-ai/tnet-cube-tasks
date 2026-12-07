@@ -733,7 +733,6 @@ form .row > label {
   border-color: #ff7386;
 }
 .preview {
-  opacity: 0.8;
   outline: 2px dashed var(--cyan);
 }
 .drop {
@@ -1103,7 +1102,8 @@ nav .on,
   zoom: var(--zoom);
 }
 .cube {
-  width: calc(158px * var(--scale));
+  width: var(--w);
+  flex: none;
   min-width: 128px;
   min-height: 116px;
   color: var(--ink);
@@ -1163,12 +1163,28 @@ nav .on,
 }
 .cube.selected:after,
 .block.selected {
-  background: #ffd23f !important;
-  color: #1e1b3a;
-  outline: none;
+  box-shadow:
+    inset 0 0 0 4px #ffd23f,
+    inset 0 0 0 5px #21193166;
 }
-.cube.selected {
-  color: #1e1b3a;
+.repeatMark {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.repeatMark svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.4;
+}
+.palette label {
+  flex: 1;
+}
+.palette input {
+  width: 100%;
+  height: 42px;
+  padding: 3px;
+  cursor: pointer;
 }
 .target {
   display: grid;
@@ -1191,9 +1207,9 @@ nav .on,
   gap: 12px;
 }
 .completed .cube {
-  width: 105px;
+  width: calc(var(--w) * 0.68);
   min-width: 95px;
-  height: 78px !important;
+  height: calc(var(--h) * 0.62) !important;
   min-height: 78px;
   padding: 6px;
 }
@@ -1334,6 +1350,7 @@ nav .on,
 }
 .block.live {
   border-color: #1e1b3a;
+  border-left-color: #e54b42;
 }
 .block.locked {
   cursor: not-allowed;
@@ -1372,10 +1389,18 @@ aside {
   gap: 17px;
   padding: 20px 6px;
 }
-.library .cube {
-  flex: 1;
-  min-width: 120px;
-  max-width: 100%;
+@media (min-width: 921px) {
+  .library .grid {
+    justify-content: center;
+  }
+}
+.completed .repeatMark {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.completed .repeatMark svg {
+  width: 13px;
+  height: 13px;
 }
 .library h2 {
   font-size: 16px;
@@ -1480,9 +1505,7 @@ input[type='color'] {
   .board .grid {
     gap: 17px 13px;
   }
-  .board .cube {
-    width: 132px;
-  }
+
   .board .cube b {
     font-size: 14px;
   }
@@ -1607,15 +1630,24 @@ input[type='color'] {
     transform: translateX(12px);
   }
 }
-@media (min-width: 921px) {
-  .library .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+.block .tiny {
+  flex-shrink: 0;
+  font: 700 14px DM;
+  line-height: 16px;
+  padding: 2px 5px;
+}
+.block .tiny:hover {
+  background: #ffd23f;
+}
+.block .tiny[data-act='delete']:hover {
+  background: #ff997b;
+}
+@media (max-width: 1100px) {
+  .block .tiny {
+    min-width: 18px;
+    padding: 1px 3px;
   }
-  .library .cube {
-    width: 100%;
+  .block .meta small {
+    font-size: 10px;
   }
 }
-.block .tiny{flex-shrink:0;font:700 14px DM;line-height:16px;padding:2px 5px}
-.block .tiny:hover{background:#ffd23f}.block .tiny[data-act=delete]:hover{background:#ff997b}
-@media(max-width:1100px){.block .tiny{min-width:18px;padding:1px 3px}.block .meta small{font-size:10px}}

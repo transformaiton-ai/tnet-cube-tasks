@@ -1,7 +1,7 @@
 {
   "id": "tnet-cube-tasks",
   "name": "TNet-Cube-Tasks",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Drag task cubes into today and keep time with ALO.",
   "repo": "transformaiton-ai/tnet-cube-tasks",
   "help": "https://www.transformaiton.net/tools",

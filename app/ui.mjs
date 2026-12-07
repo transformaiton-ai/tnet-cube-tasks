@@ -136,55 +136,30 @@ function commit(fn, msg, undo = false) {
     return false
   }
 }
-const paint = (t) =>
-  t.color ||
-  (t.days
-    ? '#28539a'
-    : ['#91e4ce', '#8fe3f2', '#ff997b'][t.priority] || '#ffe3d6')
-function appearance(t) {
-  const hex = paint(t),
-    rgb = hex
-      .slice(1)
-      .match(/../g)
-      .map((v) => parseInt(v, 16))
-  return (
-    '--paint:' +
-    hex +
-    ';--ink:' +
-    (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 < 142
-      ? 'white'
-      : '#1e1b3a') +
-    ';--scale:' +
-    (t.size || 1) +
-    ';'
-  )
+const priorities = ['Low', 'Medium', 'High']
+const defaultColors = ['#fff1d2', '#2563c9', '#30333c']
+function priorityColor(i) {
+  const saved = s.priorityColors?.[i]
+  return /^#[0-9a-f]{6}$/i.test(saved) ? saved : defaultColors[i]
 }
-function customize(t) {
-  return (
-    '<div class="row customize"><label class="ell">' +
-    esc(t.title || 'Cube color') +
-    '<input type="color" name="color' +
-    t.id +
-    '" value="' +
-    paint(t) +
-    '"></label><label>Size<select name="size' +
-    t.id +
-    '">' +
-    [0.8, 1, 1.2]
-      .map(
-        (v, i) =>
-          '<option value="' +
-          v +
-          '" ' +
-          ((t.size || 1) === v ? 'selected' : '') +
-          '>' +
-          ['Small', 'Medium', 'Large'][i] +
-          '</option>',
-      )
-      .join('') +
-    '</select></label></div>'
-  )
+function appearance(t, minutes = t.duration) {
+  const hex = priorityColor(defaultColors[t.priority] ? t.priority : 1)
+  const [r, g, b] = hex
+    .slice(1)
+    .match(/../g)
+    .map((v) => {
+      const c = parseInt(v, 16) / 255
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+  const ink = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? '#181629' : '#ffffff'
+  // A single duration curve in both views, independent of the available row width.
+  const growth = Math.round(40 * Math.log2(1 + (minutes || 0) / 60))
+  return `--paint:${hex};--ink:${ink};--w:${134 + growth}px;--h:${116 + growth}px;`
 }
+const repeatMark =
+  '<span class="repeatMark" role="img" aria-label="Repeats" title="Repeats on selected days">' +
+  icon('repeat') +
+  '</span>'
 function zoomBar() {
   return (
     '<div class="row zoom">' +
@@ -204,10 +179,8 @@ function cube(t, mode = 'add') {
     (t.days ? ' repeat' : '') +
     (selected === t.id ? ' selected' : '') +
     '" style="' +
-    appearance(t) +
-    '--h:' +
-    Math.round((112 + Math.min(m, 180) * 0.32) * (t.size || 1)) +
-    'px" data-cube="' +
+    appearance(t, m) +
+    '" data-cube="' +
     t.id +
     '" title="' +
     esc(t.title) +
@@ -220,9 +193,11 @@ function cube(t, mode = 'add') {
         '</span>'
       : icon(t.icon)) +
     dur(m) +
+    (t.days ? repeatMark : '') +
     '</span>' +
     icon('grip') +
     '</div><b>' +
+    (t.days && mode === 'restore' ? repeatMark : '') +
     esc(t.title) +
     '</b>' +
     (board
@@ -295,6 +270,7 @@ function timeline(n = s, preview) {
       fmt(x.end) +
       '">' +
       icon('grip') +
+      (x.repeat ? repeatMark : '') +
       '<span class="symbol">' +
       img(t) +
       '</span><div style="min-width:0"><b class="ell">' +
@@ -303,7 +279,7 @@ function timeline(n = s, preview) {
       '</b>' +
       (x.repeat
         ? '<small>' +
-          icon(x.fixed ? 'lock' : 'repeat') +
+          (x.fixed ? icon('lock') : '') +
           (x.fixed ? ' Time sensitive' : ' Repeats') +
           '</small>'
         : '') +
@@ -571,7 +547,7 @@ function render() {
     (s.end - s.start) * 2 +
     'px">' +
     timeline() +
-    '</div></div><div class="between strip"><span>Drag to move · Grip to swap · Bottom edge to resize</span><span>15 min</span></div></section><aside class="stack"><section class="panel" id="details">' +
+    '</div></div><div class="between strip"><span>Drag to move · Shift-drag to swap · Bottom edge to resize</span><span>15 min</span></div></section><aside class="stack"><section class="panel" id="details">' +
     details() +
     '</section><section class="panel"><div class="between"><h2>Day overview</h2><small>' +
     d.done.length +
@@ -640,7 +616,7 @@ function editor(id) {
       '</div></label><div class="row"><label>Minutes<input name="duration" type="number" min="1" max="1440" required value="' +
       t.duration +
       '"></label><label>Priority<select name="priority">' +
-      ['Low', 'Normal', 'High']
+      priorities
         .map(
           (v, i) =>
             '<option value="' +
@@ -659,7 +635,6 @@ function editor(id) {
       '"></label></div><label>Checklist · one line per step<textarea name="notes" rows="2">' +
       esc(t.notes) +
       '</textarea></label>' +
-      customize(t) +
       '<label>Thumbnail<img id="preview" ' +
       (image ? 'src="' + esc(image) + '"' : 'hidden') +
       '><input type="file" accept="image/png,image/jpeg,image/webp" id="file"></label><label class="row"><input type="checkbox" name="repeat" ' +
@@ -692,8 +667,6 @@ function editor(id) {
             duration = Number(f.get('duration'))
           const update = {
             ...t,
-            color: f.get('color' + t.id),
-            size: +f.get('size' + t.id),
             title,
             duration,
             priority: +f.get('priority'),
@@ -708,7 +681,10 @@ function editor(id) {
             sample: false,
             icon: t.icon || suggest(title),
           }
-          if (t.days || repeat) {
+          const ruleChanged =
+            JSON.stringify(t.days ?? null) !== JSON.stringify(update.days) ||
+            (repeat && (t.at !== update.at || !!t.fixed !== update.fixed))
+          if (ruleChanged) {
             for (const [k, d] of Object.entries(n.days))
               if (k >= dateKey()) d.items = d.items.filter((x) => x.id !== id)
           } else if (t.duration !== duration)
@@ -770,9 +746,14 @@ function suggest(v) {
 function settings() {
   form(
     'Settings',
-    '<details><summary>Cube colors and sizes</summary>' +
-      s.tasks.map(customize).join('') +
-      '</details><label class=row><input type=checkbox name=music ' +
+    '<b>Priority colors</b><div class="row palette">' +
+      priorities
+        .map(
+          (label, i) =>
+            `<label>${label}<input type="color" name="priorityColor" value="${priorityColor(i)}" title="Choose the color for all ${label.toLowerCase()} priority cubes"></label>`,
+        )
+        .join('') +
+      '</div><p class="muted">Each color applies to every cube at that priority. Longer tasks make bigger cubes.</p><label class=row><input type=checkbox name=music ' +
       (s.music !== false ? 'checked' : '') +
       '>Celebration music</label><p class="muted">Auto arrange uses these weights to choose the next available cube. Short tasks take up to 30 minutes. Long tasks take at least an hour.</p><div class="stats">' +
       ['High priority', 'Low priority', 'Short', 'Long']
@@ -800,10 +781,7 @@ function settings() {
           Notification.requestPermission()
       }
       return commit((n) => {
-        for (const t of n.tasks) {
-          t.color = f.get('color' + t.id)
-          t.size = +f.get('size' + t.id)
-        }
+        n.priorityColors = f.getAll('priorityColor')
         Object.assign(n, {
           music: f.has('music'),
           mix,
@@ -1076,6 +1054,7 @@ function preview(e) {
   g.e = e
   const previous = g.fn
   g.fn = null
+  g.reason = null
   const ghost = $('#ghost'),
     over = document.elementFromPoint(e.clientX, e.clientY)
   ghost.hidden = false
@@ -1138,30 +1117,19 @@ function preview(e) {
   }
   const delta = Math.round((dy + lane.scrollTop - g.scroll) / 30) * 15
   if (g.item?.fixed) {
-    ghost.textContent = 'Locked · Edit the repeat to change time'
+    g.reason = ghost.textContent = 'Locked · Edit the repeat to change time'
     return
   }
-  if (g.cube)
-    fn = (n) =>
-      move(
-        n,
-        g.id,
-        Math.max(
-          minute(),
-          s.start +
-            Math.round(
-              (e.clientY - $('#track').getBoundingClientRect().top) / 30,
-            ) *
-              15,
-        ),
-      )
-  else if (g.resize)
+  // Measure against the actual grid, including any scroll during the gesture.
+  // A running block may start far above the visible lane. Grab it at the cursor.
+  const gridY = e.clientY - $('#track').getBoundingClientRect().top - g.offset
+  const at = Math.max(minute(), s.start, s.start + snapMinute(gridY / 2))
+  if (g.resize)
     fn = (n) => {
       const x = day(n).items.find((y) => y.id === g.id)
       x.duration = Math.max(15, x.duration + (g.upper ? -delta : delta))
     }
   else {
-    const at = g.start + delta
     const target = g.swap
       ? segs().find(
           (y) => !y.fixed && y.id !== g.id && y.start <= at && at < y.end,
@@ -1169,11 +1137,7 @@ function preview(e) {
       : null
     fn = (n) => move(n, g.id, at, target?.id)
   }
-  const token = [
-    g.cube ? e.clientY + lane.scrollTop : delta,
-    g.cube,
-    g.swap,
-  ].join(',')
+  const token = [g.resize ? delta : at, g.cube, g.swap].join(',')
   if (previous && g.token === token && g.caption) {
     ghost.textContent = g.caption
     g.fn = previous
@@ -1197,7 +1161,7 @@ function preview(e) {
     g.token = token
     g.caption = ghost.textContent
   } catch (err) {
-    ghost.textContent = err.message
+    g.reason = ghost.textContent = err.message
     ghost.className = 'bad'
     g.token = null
     $('#track').innerHTML = timeline()
@@ -1237,9 +1201,12 @@ main.onpointerdown = (e) => {
     cube: !!el.dataset.cube,
     resize: e.target.classList.contains('resize'),
     upper: e.target.classList.contains('upper'),
-    swap: e.shiftKey || !!e.target.closest('.block>svg'),
+    swap: !el.dataset.cube && e.shiftKey,
     item,
-    start: segs().find((y) => y.id === id)?.start,
+    offset:
+      el.dataset.cube || Number(el.dataset.start) < minute()
+        ? 0
+        : e.clientY - el.getBoundingClientRect().top + 1,
     scroll: $('#lane')?.scrollTop || 0,
     pointer: e.pointerId,
   }
@@ -1290,10 +1257,13 @@ function endDrag(cancel) {
     }
   }
   render()
-  toast('Drop cancelled · Schedule unchanged')
+  toast(g.reason || 'Drop cancelled · Schedule unchanged')
 }
 main.onpointerup = (e) => {
-  if (drag?.pointer === e.pointerId) endDrag(false)
+  if (drag?.pointer === e.pointerId) {
+    preview(e)
+    endDrag(false)
+  }
 }
 main.onpointercancel = () => endDrag(true)
 window.onblur = () => endDrag(true)

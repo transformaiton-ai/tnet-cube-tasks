@@ -13,10 +13,12 @@ window.addEventListener('DOMContentLoaded', () => {
   const button = document.createElement('button')
   button.id = 'tnet-update'
   button.type = 'button'
-  button.textContent = 'UPDATE'
+  const label = 'UPDATE TO LATEST'
+  button.textContent = label
   button.title = 'Check GitHub for a newer version'
-  button.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;cursor:pointer;app-region:no-drag;-webkit-app-region:no-drag;background:#8fe3f2;color:#1e1b3a;border:1px solid #1e1b3a;border-radius:7px;font:700 10px/1.2 system-ui;letter-spacing:.04em;padding:3px 7px;min-height:20px;width:auto;height:auto'
-  footer.insertBefore(button,footer.lastElementChild)
+  button.style.cssText =
+    'display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;cursor:pointer;app-region:no-drag;-webkit-app-region:no-drag;background:#8fe3f2;color:#1e1b3a;border:1px solid #1e1b3a;border-radius:7px;font:700 10px/1.2 system-ui;letter-spacing:.04em;padding:5px 10px;min-height:26px;width:auto;height:auto'
+  footer.insertBefore(button, footer.lastElementChild)
   let checking = false
   async function check(manual) {
     if (checking) return
@@ -28,8 +30,10 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     try {
       const version = await ipcRenderer.invoke('tnet:update', manual)
-      button.textContent = version ? '↑ UPDATE' : 'UPDATE'
-      button.title = version ? 'Install version ' + version : 'Check GitHub for a newer version'
+      button.textContent = label
+      button.title = version
+        ? 'Install version ' + version
+        : 'Check GitHub for a newer version'
       button.style.background = version ? '#ffd23f' : '#8fe3f2'
     } catch {
       button.textContent = previous

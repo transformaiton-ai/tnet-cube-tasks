@@ -23,6 +23,55 @@ with sync_playwright() as w:
   p.mouse.up();p.wait_for_timeout(320)
  def state():return p.evaluate("JSON.parse(localStorage.getItem('tnet-cube-tasks.1'))")
  assert loc('.todayBox .cube').count()==4
+ def fill(q):
+  return loc(q).first.evaluate("e=>getComputedStyle(e,e.matches('.cube')?'::after':null).backgroundColor")
+ def size(q):
+  return loc(q).first.evaluate('e=>[e.offsetWidth,e.offsetHeight]')
+ assert loc('.todayBox .repeatMark').count()==2
+ assert fill('.cube.p0')=='rgb(255, 241, 210)'
+ assert fill('.cube.p1.repeat')==fill('.cube.p1:not(.repeat)')=='rgb(37, 99, 201)'
+ assert fill('.cube.p2.selected')==fill('.cube.p2.repeat')=='rgb(48, 51, 60)'
+ small=size('.cube:has-text("Call Alex")')
+ medium=size('.cube:has-text("Design homepage")')
+ assert all(a<b for a,b in zip(small,medium))
+ click('.cube.p1.repeat')
+ assert fill('.cube.selected')=='rgb(37, 99, 201)'
+ click('#settings')
+ assert loc('.palette input').count()==3
+ loc('.palette input').nth(1).fill('#225599')
+ click('form .primary')
+ # Simulate legacy per-task overrides in an existing installation.
+ p.evaluate("""()=>{let k='tnet-cube-tasks.1',s=JSON.parse(localStorage[k])
+ for(const t of s.tasks){t.color='#ff0000';t.size=1.2}
+ localStorage[k]=JSON.stringify(s)}""")
+ p.reload()
+ assert fill('.cube.p1.repeat')==fill('.cube.p1:not(.repeat)')=='rgb(34, 85, 153)'
+ assert size('.cube:has-text("Design homepage")')==medium
+ click('#plan')
+ assert size('.library .cube:has-text("Design homepage")')==medium
+ assert loc('.block.repeat .repeatMark').count()==2
+ assert fill('.block.p1.repeat')=='rgb(34, 85, 153)'
+ # Move a flexible repeat, preserving tomorrow's rule and the locked appointment.
+ drag('.block.repeat:not(.locked)',0,60)
+ assert loc('.block.repeat:not(.locked)').get_attribute('data-start')=='630'
+ assert next(t for t in state()['tasks'] if t['title']=='Team check-in')['at']==600
+ assert loc('.locked').get_attribute('data-start')=='675'
+ click('#undo')
+ # Move the same task from the left tray to an exact grid slot.
+ q='.library .cube:has-text("Design homepage")'
+ x,y=pos(q)
+ grid=loc('#track').bounding_box()
+ drag(q,grid['x']+110-x,grid['y']+2*(630-480)-y)
+ assert loc('.block').first.get_attribute('data-start')=='630'
+ assert size(q)==medium
+ click('#undo')
+ # Grab the visible tail of a block that started 41 minutes ago.
+ r=loc('.block').first.bounding_box()
+ x,y=r['x']+90,r['y']+r['height']-16
+ p.mouse.move(x,y);p.mouse.down();p.mouse.move(x,y+60,steps=8);p.mouse.up();p.wait_for_timeout(250)
+ assert loc('.block').first.get_attribute('data-start')=='615'
+ click('#undo')
+ click('#tasks')
  def drop(cancel=False):
   x,y=pos('.bucket .cube:has-text("Record a demo")');u,v=pos('.target');drag('.bucket .cube:has-text("Record a demo")',u-x,v-y,cancel)
  drop(True);assert loc('.todayBox .cube').count()==4
@@ -30,6 +79,7 @@ with sync_playwright() as w:
  click('#plan');assert loc('.library .cube').count()==5
  assert loc('#lane').evaluate('e=>e.scrollTop')>170
  drag('.locked',0,30);assert loc('.locked').get_attribute('data-start')=='675'
+ assert 'Locked' in loc('#toast').inner_text()
  assert loc('.block').first.locator('[data-act=done]').count()==1
  drag('.block .resize',0,30)
  assert loc('.block').nth(1).get_attribute('data-start')=='615'
@@ -43,7 +93,8 @@ with sync_playwright() as w:
  click('[data-act=auto]');assert loc('.block').count()==1
  click('#tasks');click('.bigplus');loc('[name=title]').fill('Review brand')
  loc('#file').set_input_files('app/brand.png');loc('#preview').wait_for(state='visible')
- loc('[name^=size]').select_option('1.2');click('form .primary')
+ assert not loc('form input[type=color],form [name^=size]').count()
+ click('form .primary')
  click('[data-act=zoomin]');assert '110%' in loc('.zoom').inner_text()
  loc('.bucket .cube').first.dblclick();assert loc('dialog').is_visible()
  click('[data-act=close]');p.reload();assert 'Review brand' in loc('.bucket').first.inner_text()
