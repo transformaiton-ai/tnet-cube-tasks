@@ -154,13 +154,14 @@ function move(s, id, at, swap) {
   return moveRaw(s, id, at, swap, 480)
 }
 
-test('At 5 PM only Today is arranged, and past drops fail', () => {
+test('At 5 PM only Today is arranged, and manual past drops are allowed', () => {
   const s = make()
   append(s, 'a')
   arrange(s, 1020)
   assert.deepEqual(times(s), [[1020, 1080]])
   assert.equal(pool(s).length, 2)
-  assert.throws(() => moveRaw(s, 'a', 480, null, 1020))
+  moveRaw(s, 'a', 480, null, 1020)
+  assert.deepEqual(times(s), [[480, 540]])
   const clean = make()
   addRaw(clean, 'b', undefined, 1020)
   assert.deepEqual(times(clean), [[1020, 1080]])

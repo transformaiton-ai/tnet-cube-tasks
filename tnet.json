@@ -1,10 +1,10 @@
 {
   "id": "tnet-cube-tasks",
   "name": "TNet-Cube-Tasks",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Drag task cubes into today and keep time with ALO.",
   "repo": "transformaiton-ai/tnet-cube-tasks",
-  "help": "https://www.transformaiton.net/tools",
+  "help": "https://www.transformaiton.net/tools/tnet-cubetasks",
   "app": "app",
   "electron": "45.6.0",
   "iconWin": "build/icon.ico",
@@ -13,6 +13,6 @@
     "Open TNet-Cube-Tasks and drag a cube onto Today.",
     "Use +15 min to extend the active task. Click a block to edit its schedule.",
     "Clear samples when you are ready to start.",
-    "Help at https://www.transformaiton.net/tools"
+    "Help at https://www.transformaiton.net/tools/tnet-cubetasks"
   ]
 }

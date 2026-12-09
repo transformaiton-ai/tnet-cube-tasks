@@ -2,7 +2,7 @@
 
 **Drag a cube into Today. Let your schedule move when life does.**
 
-A free desktop task board with ALO from [Transformaiton.net](https://www.transformaiton.net/tools). Choose your work in Tasks, then organize it in Plan my day.
+A free desktop task board with ALO from [Transformaiton.net](https://www.transformaiton.net/tools/tnet-cubetasks). Choose your work in Tasks, then organize it in Plan my day.
 
 ![The Tasks board with Today above the two buckets](docs/screenshot.png)
 
@@ -40,14 +40,14 @@ Click **+** between the buckets. Add a title and duration, then drag your cube i
 
 ![The selected cube with a yellow outline, ALO countdown and live timeline](docs/plan.png)
 
-1. **Choose today’s work** — Drag cubes out of the task bucket and into Today. Leave the rest for another day.
-2. **Plan from now** — The first cube starts at the current minute or when working hours begin.
+1. **Choose today’s work** — Drag cubes from the bucket into Today. In Plan my day, only unscheduled cubes wait on the left. Drag one onto the timeline or back to the left to free its slot.
+2. **Plan from now** — Auto arrange starts at the current minute or when working hours begin. Manual drops can use earlier slots.
 3. **Auto arrange** — Reorder the work you picked for today using priority and duration preferences.
 4. **Protect appointments** — Lock a repeat so an extended meeting can’t move school pickup.
 5. **Split around a lock** — A one-hour task at 2:30 PM pauses for a 3–4 PM appointment and resumes at 4 PM.
 6. **Move to Now** — Select a cube and bring it forward. Flexible work moves out of its way.
 7. **Resize in quarter hours** — Pull a block’s lower edge to add or remove 15 minutes.
-8. **Swap two blocks** — Hold Shift while dragging one future task onto another. Drag normally to change a start time in 15-minute steps.
+8. **Swap two blocks** — Shift-drag to swap blocks. Drag flexible tasks anywhere in working hours, including earlier today. Auto arrange starts from now.
 9. **Take a break** — Add a break after a task and drag either edge to adjust its length.
 10. **Set an exact gap** — Leave ten minutes between tasks, even on a 15-minute grid.
 
@@ -71,11 +71,11 @@ Click **+** between the buckets. Add a title and duration, then drag your cube i
 21. **Zoom your cubes** — The app opens maximized. Use Narrow or Wide to change the layout. Use the magnifiers to zoom the board and A− or A+ to change just the cube text.
 22. **Recognize a task at a glance** — Attach a picture and preview it before saving.
 23. **Capture a spoken title** — Use the microphone with Windows voice typing or a compatible browser. Review the text before saving.
-24. **Break work into steps** — Paste one step per line in the wider editor. Check each step there or in Plan my day. The last check saves the task and moves it to Completed. Repeating cubes start fresh each day.
+24. **Break work into steps** — Paste a paragraph or press Enter to add lines inside a step. Click **Add step** for another checkbox. Check each step there or in Plan my day. The last check saves the task and moves it to Completed. Repeating cubes start fresh each day.
 25. **Clear today safely** — Return tasks to the bucket without deleting them. Repeat rules stay intact.
 26. **Undo a change** — Recover a cube after an accidental drop, completion or deletion.
 27. **Celebrate with ALO** — Watch ALO glide across the screen with fireworks and a short tune. Music can be muted.
-28. **Get a warning** — Choose an advance alert and a ten-second countdown while the app is open.
+28. **Get a warning** — ALO brings an alarm clock at the start and end, with a ten-second countdown. The speaker icon mutes an individual task. When two tasks touch, only the ending chime plays. Keep the app open.
 29. **Review completed work** — Collect finished cubes in their own small bucket and restore one when needed.
 30. **Ask your assistant** — A local coding assistant can add repeats, resize tasks and arrange today through the desktop CLI.
 

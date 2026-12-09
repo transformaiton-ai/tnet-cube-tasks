@@ -1851,3 +1851,134 @@ dialog.editor {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+.cube button.sound,
+.block button.sound {
+  flex: none;
+  padding: 2px;
+  border-radius: 6px;
+  width: 23px;
+  height: 22px;
+  border: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+}
+.sound svg {
+  width: 15px;
+  height: 15px;
+}
+.sound[aria-pressed='false'] {
+  opacity: 0.65;
+}
+.cube button.sound:hover,
+.block button.sound:hover {
+  background: #fff3c9;
+  color: #181629;
+}
+.cube > .between:first-child .row {
+  min-width: 0;
+  gap: 3px;
+}
+.cube > .between:first-child .row > svg {
+  width: 15px;
+}
+.cube > .between:first-child .row {
+  font-size: clamp(10px, calc(var(--cube-font) - 3px), 12px);
+}
+#taskAlarm {
+  position: fixed;
+  right: 24px;
+  bottom: 56px;
+  z-index: 110;
+  background: #fff5dd;
+  border: 2px solid #1e1b3a;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 20px 9px 8px;
+  color: #1e1b3a;
+  box-shadow:
+    4px 5px 0 #1e1b3a,
+    0 12px 40px #1e1b3a24;
+  max-width: min(390px, 90vw);
+  pointer-events: none;
+}
+#taskAlarm > div:last-child {
+  min-width: 0;
+}
+#taskAlarm b {
+  font: 800 23px Brick;
+}
+#taskAlarm[data-type='start'] {
+  background: #abf1ea;
+}
+#taskAlarm[data-type='end'] {
+  background: #ffbb92;
+}
+.alarmAlo {
+  position: relative;
+  width: 84px;
+  height: 92px;
+  flex: none;
+}
+.alarmAlo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.alarmAlo svg {
+  position: absolute;
+  width: 43px;
+  height: 43px;
+  right: -3px;
+  bottom: 9px;
+  animation: ringClock 0.18s ease-in-out infinite alternate;
+  transform-origin: 50% 85%;
+}
+@keyframes ringClock {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+.party {
+  inset: auto auto 12% 50%;
+  width: 260px;
+  height: 144px;
+  transform: translateX(-50%);
+  background: transparent;
+}
+.party img {
+  width: 82px;
+  animation: smallDance 1.35s both;
+}
+.party b {
+  font-size: 16px;
+  padding: 5px 11px;
+  box-shadow: 2px 2px #1e1b3a;
+}
+@keyframes smallDance {
+  0% {
+    transform: translateX(25px) rotate(8deg);
+  }
+  30% {
+    transform: translate(10px, -10px) rotate(-9deg);
+  }
+  65% {
+    transform: translate(-14px, 0) rotate(9deg);
+  }
+  100% {
+    transform: translate(-26px, -8px) rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alarmAlo svg,
+  .party img {
+    animation: none;
+  }
+  .party i {
+    display: none;
+  }
+}

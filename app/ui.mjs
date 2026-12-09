@@ -1,4 +1,7 @@
 import {
+  alarmEvents,
+  queueToday,
+  unschedule,
   durationPresets,
   defaultWidths,
   cubeWidth,
@@ -108,6 +111,9 @@ let s = read() || demo(),
   shownDay = dateKey(),
   audio,
   lastSec,
+  lastAlarmSecond,
+  alarmDay,
+  alarmTimeout,
   alerted = new Set()
 const segs = () => schedule(s).segments,
   active = () => segs().find((x) => x.start <= minute() && x.end > minute())
@@ -140,8 +146,30 @@ function commit(fn, msg, undo = false) {
       history.push(s)
       if (history.length > 25) history.shift()
     }
+    const oldActive = active()?.id
     s = n
     render()
+    const current = active()
+    if (
+      !undo &&
+      current &&
+      current.id !== oldActive &&
+      current.start === minute() &&
+      current.kind !== 'break' &&
+      s.alerts !== false
+    ) {
+      const sec = current.start * 60
+      for (const event of alarmEvents(segs(), s.tasks, sec - 1, sec))
+        if (event.type === 'start' && event.id === current.id)
+          triggerAlarm(event)
+    }
+    const alarm = $('#taskAlarm')
+    if (
+      alarm &&
+      (s.alerts === false ||
+        !s.tasks.some((t) => t.id === alarm.dataset.task && t.sound !== false))
+    )
+      alarm.remove()
     if (msg || typeof result === 'string') toast(msg || result)
     return true
   } catch (e) {
@@ -190,6 +218,13 @@ function zoomBar() {
     '</div>'
   )
 }
+function soundButton(t) {
+  const enabled = t.sound !== false
+  const label = enabled
+    ? 'Mute alarms for this task'
+    : 'Turn on alarms for this task'
+  return `<button type="button" class="sound" data-act="sound" data-id="${t.id}" aria-pressed="${enabled}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="${enabled ? 'M16 8q4 4 0 8M19 5q7 7 0 14' : 'M16 9l6 6m0-6-6 6'}"/></svg></button>`
+}
 function cube(t, mode = 'add') {
   const x = day(s).items.find((x) => x.id === t.id),
     m = x?.duration || t.duration
@@ -215,7 +250,7 @@ function cube(t, mode = 'add') {
     dur(m) +
     (t.days ? repeatMark : '') +
     '</span>' +
-    icon('grip') +
+    soundButton(t) +
     '</div><b>' +
     (t.days && mode === 'restore' ? repeatMark : '') +
     esc(t.title) +
@@ -312,7 +347,9 @@ function timeline(n = s, preview) {
       '</small></div>' +
       (x.kind === 'break' ? '<div class="resize upper"></div>' : '') +
       (x.kind !== 'break'
-        ? btn('done', '✓', 'tiny', x.id) + btn('delete', '×', 'tiny', x.id)
+        ? soundButton(t) +
+          btn('done', '✓', 'tiny', x.id) +
+          btn('delete', '×', 'tiny', x.id)
         : '') +
       (!x.fixed && parts.at(-1) === x
         ? '<div title="Drag to resize" class="resize"></div>'
@@ -341,6 +378,17 @@ function details(n = s, id = selected) {
   const p = schedule(n).segments.filter((x) => x.id === id),
     x = day(n).items.find((x) => x.id === id),
     t = get(n, id)
+  if (x?.pending)
+    return (
+      '<div class="between"><b>Waiting for a time</b>' +
+      btn('edit', 'Edit', 'tiny', id) +
+      '</div><h3>' +
+      esc(t.title) +
+      '</h3>' +
+      checklist(t) +
+      btn('time', 'Set start time', '', id) +
+      btn('start', 'Move to Now', 'primary', id)
+    )
   if (!p.length)
     return '<h2>Cube details</h2><p class="muted">Select a block to change its time, add a break or move it to tomorrow.</p>'
   return (
@@ -406,7 +454,7 @@ function render() {
   $('#undo').disabled = !history.length
   const d = day(s),
     p = segs(),
-    free = d.items.filter((x) => !x.kind).map((x) => get(s, x.id)),
+    free = d.items.filter((x) => x.pending && !x.kind).map((x) => get(s, x.id)),
     a = active(),
     total = p
       .filter((x) => x.kind !== 'break')
@@ -553,7 +601,7 @@ function render() {
     free.length +
     '</span></h2>' +
     zoomBar() +
-    '</div><p class="muted">Select a cube or drag it to a time.</p><div class="scroll"><div class="grid">' +
+    '</div><p class="muted">Drag a cube to a time or use Auto arrange. Drag a block back here to unplan it.</p><div class="scroll"><div class="grid">' +
     free.map((t) => cube(t, t.days ? 'edit' : 'remove')).join('') +
     '</div>' +
     (!free.length ? btn('choose', 'Choose from Tasks', 'wide') : '') +
@@ -662,23 +710,9 @@ function addStep(text = '', checked = false, after = null) {
   box.disabled = !text.trim()
   grow(field)
   field.oninput = () => {
-    const parts = field.value.split(/\r?\n/)
-    field.value = parts.shift()
     grow(field)
     box.disabled = !field.value.trim()
     if (box.disabled) box.checked = false
-    let last = row
-    for (const part of parts) last = addStep(part, false, last)
-    if (last !== row) last.querySelector('textarea').focus()
-  }
-  field.onkeydown = (e) => {
-    if (e.key === 'Enter' && !e.isComposing) {
-      e.preventDefault()
-      const rest = field.value.slice(field.selectionEnd)
-      field.value = field.value.slice(0, field.selectionStart)
-      field.oninput()
-      addStep(rest, false, row).querySelector('textarea').focus()
-    }
   }
   box.onchange = () => {
     const steps = readSteps().filter((x) => x.text)
@@ -838,7 +872,7 @@ function editor(id) {
       esc(t.project || 'Personal') +
       '"><details id="projects"><summary></summary><div id="projectChoices"></div><div class="row"><input id="newProject" placeholder="New project name" aria-label="New project name" maxlength="80"><button type="button" id="createProject">Add</button></div></details></div><label>Due date<input type="date" name="due" value="' +
       esc(t.due) +
-      '"></label></div><div class="between"><b>Checklist</b><button type="button" id="addStep">＋ Add step</button></div><div id="steps"></div><small class="muted">Enter or paste one step per line. Checking the last step saves and completes this cube.</small>' +
+      '"></label></div><div class="between"><b>Checklist</b><button type="button" id="addStep">＋ Add step</button></div><div id="steps"></div><small class="muted">Enter and paste keep line breaks. Use Add step for another item. Checking the last step saves and completes this cube.</small>' +
       '<label>Thumbnail<img id="preview" ' +
       (image ? 'src="' + esc(image) + '"' : 'hidden') +
       '><input type="file" accept="image/png,image/jpeg,image/webp" id="file"></label><label class="row"><input type="checkbox" name="repeat" ' +
@@ -986,16 +1020,15 @@ function settings() {
         )
         .join('') +
       '</div><label class="row"><input type="checkbox" name="alerts" ' +
-      (s.alerts ? 'checked' : '') +
-      '>Sound and ten-second countdown</label><label>Advance warning in minutes · 0 turns it off<input type="number" min="0" max="60" required name="warn" value="' +
-      (s.warn ?? 5) +
+      (s.alerts !== false ? 'checked' : '') +
+      '>Start and end alarms with a ten-second countdown</label><label>Advance warning in minutes · 0 turns it off<input type="number" min="0" max="60" required name="warn" value="' +
+      (s.warn ?? 0) +
       '"></label><p class="muted">Keep the app open for alerts. Microphone support depends on your device and browser.</p>',
     (f) => {
       const mix = f.getAll('mix').map(Number)
       if (mix.reduce((a, b) => a + b, 0) !== 100)
         throw Error('Weights must total 100%.')
       if (f.has('alerts')) {
-        beep()
         if (window.Notification && Notification.permission === 'default')
           Notification.requestPermission()
       }
@@ -1016,23 +1049,119 @@ function settings() {
     btn('backup', 'Export JSON'),
   )
 }
-function beep() {
+function beep(type) {
   try {
     audio ??= new AudioContext()
     audio.resume()
-    const o = audio.createOscillator(),
-      g = audio.createGain()
-    g.gain.value = 0.08
-    o.connect(g).connect(audio.destination)
-    o.start()
-    o.stop(audio.currentTime + 0.16)
+    const melody = {
+      start: [523, 784, 1047],
+      end: [988, 784, 523, 392],
+      count: [660],
+      warning: [784, 659],
+    }[type]
+    melody.forEach((frequency, i) => {
+      const oscillator = audio.createOscillator(),
+        gain = audio.createGain()
+      const start = audio.currentTime + i * 0.155,
+        length = type === 'count' ? 0.075 : 0.32
+      oscillator.frequency.value = frequency
+      oscillator.type = type === 'end' ? 'triangle' : 'sine'
+      oscillator.connect(gain).connect(audio.destination)
+      gain.gain.setValueAtTime(0.0001, start)
+      gain.gain.exponentialRampToValueAtTime(
+        type === 'count' ? 0.035 : 0.14,
+        start + 0.012,
+      )
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + length)
+      oscillator.start(start)
+      oscillator.stop(start + length)
+    })
   } catch {}
+}
+function showAlarm(event, title) {
+  let panel = $('#taskAlarm')
+  if (!panel) {
+    panel = document.createElement('div')
+    panel.id = 'taskAlarm'
+    panel.setAttribute('role', 'status')
+    panel.innerHTML = `<div class="alarmAlo"><img alt="ALO holding an alarm clock" src="mascot-01-hello.png"><svg viewBox="0 0 64 64" aria-hidden="true" stroke="#201c3c" stroke-width="3" stroke-linecap="round"><path d="M17 51l-5 8m35-8 5 8M32 7v9M26 6h12"/><path fill="#ff704f" d="M5 22Q1 2 23 6ZM59 22Q63 2 41 6Z"/><circle cx="32" cy="34" r="24" fill="#ff704f"/><circle cx="32" cy="34" r="19" fill="#fff7dc"/><path d="M32 21v13l10 6" fill="none"/><circle cx="32" cy="34" r="2"/></svg></div><div><b></b><div class="ell"></div></div>`
+    document.body.append(panel)
+  }
+  const text = {
+    start: 'Starting now',
+    end: 'Time’s up',
+    count: event.left + ' seconds left',
+    warning: Math.ceil(event.left / 60) + ' min left',
+  }[event.type]
+  panel.querySelector('b').textContent = text
+  panel.querySelector('.ell').textContent = title
+  panel.dataset.type = event.type
+  panel.dataset.task = event.id
+  clearTimeout(alarmTimeout)
+  alarmTimeout = setTimeout(
+    () => panel.remove(),
+    event.type === 'count' ? 1400 : 4500,
+  )
+  if (
+    event.type !== 'count' &&
+    window.Notification &&
+    Notification.permission === 'granted'
+  ) {
+    try {
+      new Notification(text, { body: title, silent: true })
+    } catch {}
+  }
+}
+function checkAlarms(second) {
+  const today = dateKey()
+  if (alarmDay !== today) {
+    alarmDay = today
+    alerted.clear()
+    lastAlarmSecond = undefined
+  }
+  const previous =
+    lastAlarmSecond == null || second < lastAlarmSecond
+      ? second - 1
+      : Math.max(lastAlarmSecond, second - 15)
+  lastAlarmSecond = second
+  if (s.alerts === false || previous === second) return
+  for (const event of alarmEvents(
+    segs(),
+    s.tasks,
+    previous,
+    second,
+    s.warn || 0,
+  )) {
+    triggerAlarm(event)
+  }
+}
+function triggerAlarm(event) {
+  const key = [dateKey(), event.type, event.id, event.at].join('/')
+  if (alerted.has(key) || sessionStorage.getItem('lastCubeAlarm') === key)
+    return
+  sessionStorage.setItem('lastCubeAlarm', key)
+  alerted.add(key)
+  beep(event.type)
+  const next =
+    event.type === 'end' &&
+    segs().find(
+      (x) =>
+        x.start * 60 === event.at &&
+        x.kind !== 'break' &&
+        get(s, x.id).sound !== false,
+    )
+  showAlarm(
+    event,
+    get(s, event.id).title +
+      (next ? ' · Next up — ' + get(s, next.id).title : ''),
+  )
 }
 function tick() {
   const now = new Date(),
     m = minute(),
     sec = now.getSeconds(),
     a = active()
+  checkAlarms(m * 60 + sec)
   if (
     lastSec !== undefined &&
     (lastSec !== m || shownDay !== dateKey()) &&
@@ -1041,7 +1170,8 @@ function tick() {
     shownDay = dateKey()
     lastSec = m
     render()
-    if (!board) $('#lane').scrollTop = Math.max(0, (m - s.start) * 2)
+    if (!board && Math.abs($('#lane').scrollTop - (m - s.start) * 2) < 6)
+      $('#lane').scrollTop = Math.max(0, (m - s.start) * 2)
     return
   }
   lastSec = m
@@ -1059,27 +1189,6 @@ function tick() {
         String(left % 60).padStart(2, '0')
       : '– – : – –'
   }
-  if (s.alerts)
-    for (const x of segs()) {
-      const left = (x.end - m) * 60 - sec,
-        id = dateKey() + x.id + x.end + '-' + left
-      if (left < 0 || alerted.has(id) || !(left <= 10 || left === s.warn * 60))
-        continue
-      alerted.add(id)
-      beep()
-      const message =
-        get(s, x.id).title +
-        (left
-          ? ' · ' + (left > 10 ? s.warn + ' min' : left + 's') + ' left'
-          : ' · Time’s up')
-      toast(message)
-      if (
-        window.Notification &&
-        Notification.permission === 'granted' &&
-        (left === 0 || left > 10)
-      )
-        new Notification(message)
-    }
 }
 function jump(id) {
   const el = id ? $('[data-block="' + id + '"]') : $('#now')
@@ -1106,7 +1215,7 @@ function choose(n, id) {
   }
   const tom = n.days[dateKey(1)]
   if (tom) tom.items = tom.items.filter((x) => x.id !== id)
-  append(n, id)
+  queueToday(n, id)
 }
 function action(a, id) {
   const apply = (fn, msg) =>
@@ -1122,6 +1231,12 @@ function action(a, id) {
   if (item?.fixed && ['more', 'less', 'start', 'time', 'remove'].includes(a))
     return toast('Locked. Edit the repeat time or uncheck Time sensitive.')
   switch (a) {
+    case 'sound':
+      return apply((n) => {
+        const task = get(n, id)
+        task.sound = task.sound === false
+        return task.sound ? 'Task alarms on' : 'Task alarms muted'
+      })
     case 'filter':
       filter = id
       render()
@@ -1232,7 +1347,10 @@ function action(a, id) {
       return form(
         'Set start time',
         '<label>Start<input name="at" required type="time" value="' +
-          formatMinute(segs().find((x) => x.id === id).start) +
+          formatMinute(
+            segs().find((x) => x.id === id)?.start ??
+              Math.max(s.start, Math.min(minute(), s.end - 1)),
+          ) +
           '"></label>',
         (f) => apply((n) => move(n, id, toMinute(f.get('at')))),
       )
@@ -1363,13 +1481,11 @@ function preview(e) {
       !g.cube &&
       !g.resize &&
       over?.closest('.library') &&
-      !g.item.repeat &&
+      !g.item.fixed &&
       !g.item.kind
     ) {
-      g.fn = (n) => {
-        day(n).items = day(n).items.filter((y) => y.id !== g.id)
-      }
-      ghost.textContent = 'Return to cubes'
+      g.fn = (n) => unschedule(n, g.id)
+      ghost.textContent = 'Return to Today’s cubes'
     }
     return
   }
@@ -1381,7 +1497,7 @@ function preview(e) {
   // Measure against the actual grid, including any scroll during the gesture.
   // A running block may start far above the visible lane. Grab it at the cursor.
   const gridY = e.clientY - $('#track').getBoundingClientRect().top - g.offset
-  const at = Math.max(minute(), s.start, s.start + snapMinute(gridY / 2))
+  const at = s.start + snapMinute(gridY / 2)
   if (g.resize)
     fn = (n) => {
       const x = day(n).items.find((y) => y.id === g.id)
@@ -1463,7 +1579,8 @@ main.onpointerdown = (e) => {
     swap: !el.dataset.cube && e.shiftKey,
     item,
     offset:
-      el.dataset.cube || Number(el.dataset.start) < minute()
+      el.dataset.cube ||
+      el.getBoundingClientRect().top < $('#lane').getBoundingClientRect().top
         ? 0
         : e.clientY - el.getBoundingClientRect().top + 1,
     scroll: $('#lane')?.scrollTop || 0,
@@ -1629,8 +1746,12 @@ for (const id of ['undo', 'settings', 'plan', 'tasks', 'logo'])
     icon({ plan: 'calendar', tasks: 'cube', logo: 'cube' }[id] || id),
   )
 document.addEventListener('pointerdown', () => {
-  if (s.alerts && !audio && window.AudioContext) {
-    audio = new AudioContext()
+  if (
+    s.alerts !== false &&
+    window.AudioContext &&
+    (!audio || audio.state === 'suspended')
+  ) {
+    audio ??= new AudioContext()
     audio.resume()
   }
 })
@@ -1669,16 +1790,16 @@ function celebrate() {
   el.innerHTML =
     '<img src="' + poses[4] + '" alt="ALO celebrates"><b>Cube complete!</b>'
   document.body.append(el)
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 36; i++) {
     const f = document.createElement('i'),
       angle = i * 2.4,
-      r = 40 + Math.random() * 160
+      r = 25 + Math.random() * 48
     f.style.cssText =
       'position:absolute;left:' +
-      [20, 50, 80][i % 3] +
+      [22, 50, 78][i % 3] +
       '%;top:' +
       (i % 3 === 1 ? 23 : 42) +
-      '%;width:7px;height:12px;background:' +
+      '%;width:4px;height:4px;border-radius:50%;background:' +
       ['#ff5a36', '#ffd23f', '#12d6f5', '#7b3fe4'][i % 4]
     el.append(f)
     f.animate(
@@ -1697,15 +1818,15 @@ function celebrate() {
             'translate(' +
             1.3 * r * Math.cos(angle) +
             'px,' +
-            (220 + r * Math.sin(angle)) +
+            (38 + r * Math.sin(angle)) +
             'px) rotate(650deg)',
           opacity: 0,
         },
       ],
-      { duration: 1450, delay: (i % 3) * 280, fill: 'both' },
+      { duration: 850, delay: (i % 3) * 115, fill: 'both' },
     )
   }
-  setTimeout(() => el.remove(), 2550)
+  setTimeout(() => el.remove(), 1450)
   if (s.music !== false)
     try {
       audio ??= new AudioContext()

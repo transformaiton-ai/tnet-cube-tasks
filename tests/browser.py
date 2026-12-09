@@ -48,7 +48,7 @@ with sync_playwright() as w:
  assert fill('.cube.p1.repeat')==fill('.cube.p1:not(.repeat)')=='rgb(34, 85, 153)'
  assert size('.cube:has-text("Design homepage")')==medium
  click('#plan')
- assert size('.library .cube:has-text("Design homepage")')==medium
+ assert loc('.library .cube').count()==0
  assert loc('.block.repeat .repeatMark').count()==2
  assert fill('.block.p1.repeat')=='rgb(34, 85, 153)'
  # Move a flexible repeat, preserving tomorrow's rule and the locked appointment.
@@ -56,14 +56,6 @@ with sync_playwright() as w:
  assert loc('.block.repeat:not(.locked)').get_attribute('data-start')=='630'
  assert next(t for t in state()['tasks'] if t['title']=='Team check-in')['at']==600
  assert loc('.locked').get_attribute('data-start')=='675'
- click('#undo')
- # Move the same task from the left tray to an exact grid slot.
- q='.library .cube:has-text("Design homepage")'
- x,y=pos(q)
- grid=loc('#track').bounding_box()
- drag(q,grid['x']+110-x,grid['y']+2*(630-480)-y)
- assert loc('.block').first.get_attribute('data-start')=='630'
- assert size(q)==medium
  click('#undo')
  # Grab the visible tail of a block that started 41 minutes ago.
  r=loc('.block').first.bounding_box()
@@ -76,7 +68,18 @@ with sync_playwright() as w:
   x,y=pos('.bucket .cube:has-text("Record a demo")');u,v=pos('.target');drag('.bucket .cube:has-text("Record a demo")',u-x,v-y,cancel)
  drop(True);assert loc('.todayBox .cube').count()==4
  drop();assert loc('.todayBox .cube').count()==5
- click('#plan');assert loc('.library .cube').count()==5
+ click('#plan');assert loc('.library .cube').count()==1
+ assert not loc('.block:has-text("Record a demo")').count()
+ loc('#lane').evaluate('e=>e.scrollTop=0')
+ q='.library .cube:has-text("Record a demo")'
+ x,y=pos(q);g=loc('#track').bounding_box()
+ drag(q,g['x']+130-x,g['y']+60-y)
+ assert loc('.block:has-text("Record a demo")').get_attribute('data-start')=='510'
+ assert not loc('.library .cube').count()
+ x,y=pos('.block:has-text("Record a demo")');u,v=pos('.library')
+ drag('.block:has-text("Record a demo")',u-x,v-y)
+ assert loc(q).count()==1 and not loc('.block:has-text("Record a demo")').count()
+ loc('#lane').evaluate('e=>e.scrollTop=202')
  assert loc('#lane').evaluate('e=>e.scrollTop')>170
  drag('.locked',0,30);assert loc('.locked').get_attribute('data-start')=='675'
  assert 'Locked' in loc('#toast').inner_text()
@@ -89,8 +92,9 @@ with sync_playwright() as w:
  assert loc('.party').count()==1
  assert loc('.block').first.get_attribute('data-start')=='581'
  click('#tasks');click('[data-act=empty]');assert loc('.todayBox .cube').count()==0
- drop();click('#plan');assert loc('.block').first.get_attribute('data-start')=='581'
- click('[data-act=auto]');assert loc('.block').count()==1
+ drop();click('#plan');assert loc('.block').count()==0
+ click('[data-act=auto]');assert loc('.block').first.get_attribute('data-start')=='581'
+ assert not loc('.library .cube').count()
  click('#tasks');click('.bigplus');loc('[name=title]').fill('Review brand')
  loc('#file').set_input_files('app/brand.png');loc('#preview').wait_for(state='visible')
  assert not loc('form input[type=color],form [name^=size]').count()

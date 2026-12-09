@@ -24,6 +24,8 @@ else {
       backgroundColor: '#fff6ea',
       icon: join(__dirname, 'build/icon.png'),
       webPreferences: {
+        backgroundThrottling: false,
+        autoplayPolicy: 'no-user-gesture-required',
         contextIsolation: true,
         sandbox: true,
         nodeIntegration: false,
@@ -34,7 +36,7 @@ else {
       if (
         [
           'https://www.transformaiton.net/',
-          'https://www.transformaiton.net/tools',
+          'https://www.transformaiton.net/tools/tnet-cubetasks',
         ].includes(url)
       )
         shell.openExternal(url)

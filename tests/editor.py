@@ -48,12 +48,16 @@ with sync_playwright() as w:
  loc('#newProject').fill('Studio')
  click('#createProject')
  loc('.step textarea').fill('Prepare draft\nReview it\nSend')
+ assert loc('.step').count()==1
+ for text in ['Proofread','Archive']:
+  click('#addStep');loc('.step textarea').last.fill(text)
  assert loc('.step').count()==3
  click('.step input')
  click('form .primary')
  q='.bucket .cube:has-text("Send the client")'
  loc(q).dblclick()
  assert loc('.step input').first.is_checked()
+ assert loc('.step textarea').first.input_value()=='Prepare draft\nReview it\nSend'
  click('#projects summary')
  click('[aria-label="Delete project Studio"]')
  click('#cancelProject')
@@ -87,10 +91,13 @@ with sync_playwright() as w:
  click('#plan')
  click('#details [data-act=edit]')
  loc('.step textarea').fill('One\nTwo')
+ click('#addStep');loc('.step textarea').last.fill('Last step')
  click('form .primary')
  click('#details [data-check]')
  assert loc('#details [data-check]').first.is_checked()
  loc('#details [data-check]').nth(1).click()
- assert not loc('.block:has-text("Record a demo")').count()
+ assert not loc('.library .cube:has-text("Record a demo")').count()
+ click('#tasks')
+ assert loc('.completed .cube:has-text("Record a demo")').count()==1
  assert not errors,errors
  print('Editor, projects, drag preview, font, widths and automatic completion passed')
