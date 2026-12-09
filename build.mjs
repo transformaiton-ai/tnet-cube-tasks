@@ -1,4 +1,8 @@
 import { readFileSync as read, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+// Use node build.mjs --compact for the smaller, single-file GitHub download.
+// Standard builds keep the original PNGs and need only Node.
+const compact = process.argv.includes('--compact')
 const src = (name) => read(new URL('app/' + name, import.meta.url), 'utf8')
 const js = ['scheduler.mjs', 'model.mjs', 'ui.mjs']
   .map((f) =>
@@ -19,10 +23,14 @@ const html = src('index.html')
   )
 const bundled = html.replace(
   /(?:mascot-[\w-]+\.png|brand\.png|[\w-]+\.woff2)/g,
-  (f) =>
-    'data:' +
-    (f.endsWith('png') ? 'image/png' : 'font/woff2') +
-    ';base64,' +
-    read(new URL('app/' + f, import.meta.url)).toString('base64'),
+  (f) => {
+    const data = read(new URL('app/' + f, import.meta.url))
+    if (compact && f.startsWith('mascot-')) {
+      const webp = execFileSync('convert', ['png:-', '-quality', '88', 'webp:-'], { input: data })
+      return 'data:image/webp;base64,' + webp.toString('base64')
+    }
+    const mime = f.endsWith('png') ? 'image/png' : 'font/woff2'
+    return 'data:' + mime + ';base64,' + data.toString('base64')
+  },
 )
 writeFileSync(new URL('TNet-Cube-Tasks.html', import.meta.url), bundled)
